@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id)
-const g=$('vista').getContext('2d')
+let g=$('vista').getContext('2d')
 const ice='#d7edff',dark='#101d3c',amber='#ffcd75',mint='#55f6c2',red='#fa586b'
 const colors=[amber,red,mint,'#70bfff']
 const zones=[
@@ -11,7 +11,7 @@ const zones=[
  ['Набережная',333,289,[9],['Подготовь праздничный салют','Над рекой сверкает салют']]
 ]
 let progress,selected=0,mode='',lights
-export function openTown(map,done,levels,choose,last){
+export function openTown(map,done,levels,choose,last,begin){
  progress=done
  lights=JSON.parse(localStorage.nyLights||'[]')
  mode=map?'map':'menu'
@@ -20,8 +20,8 @@ export function openTown(map,done,levels,choose,last){
  $('town').classList.toggle('map',map)
  history.replaceState(null,'',map?'#map':location.pathname+location.search)
  $('resume').textContent=done.size===levels.length?'Город восстановлен →':done.size||localStorage.nyLast?'Продолжить →':'Начать игру →'
- const show=m=>openTown(m,done,levels,choose,last)
- $('resume').onclick=()=>done.size===levels.length?show(true):choose(done.has(last)?levels.findIndex((_,i)=>!done.has(i)):last)
+ const show=m=>openTown(m,done,levels,choose,last,begin)
+ $('resume').onclick=()=>done.size===levels.length?show(true):begin(done.has(last)?levels.findIndex((_,i)=>!done.has(i)):last)
  $('explore').onclick=()=>show(true)
  $('back').onclick=()=>show(false)
  $('count').textContent=done.size===10?'С Новым 2027 годом!':done.size+' / 10 миссий'
@@ -189,4 +189,85 @@ function atlas(t){
 export function renderTown(t){
  if(mode==='map')atlas(t);else panorama(t)
  for(let i=0;i<118;i++)box((i*69+Math.sin(i+t/1700)*9)%640,(i*83+t/(26+i%37))%360,i%3?1:2,2,'#ffffffaa')
+}
+
+// A small maintenance robot in a knitted scarf.
+function byte(x,y,t,happy){
+ g.save();g.translate(Math.round(x),Math.round(y+Math.sin(t/370)*2))
+ box(-20,-2,40,5,'#173552');box(-17,-8,14,9,dark);box(5,-8,14,9,dark)
+ dot(0,-22,19,'#405579');dot(0,-24,17,'#90bed7');dot(-3,-27,14,ice)
+ for(let j=0;j<2;j++)box(-1,-23+j*7,4,4,dark)
+ for(let side of [-1,1]){
+ let h=happy&&side===1?10+Math.sin(t/110)*5:0
+ for(let j=0;j<10;j++)box(side*(15+j)-2,-28+j*(1-h/5),4,4,'#6282a2')
+ dot(side*25,-18-h*2,6,'#ab3046');dot(side*25,-20-h*2,4,red)}
+ box(-16,-39,33,8,'#b52e46');box(-16,-39,33,4,red)
+ for(let i=0;i<18;i++)box(-12-i,-37+Math.sin(t/180+i/6)*2,2,6,i%7<2?amber:red)
+ box(-1,-82,3,14,ice);glow(0,-83,mint,6)
+ box(-20,-70,40,32,'#719bbf');box(-17,-73,34,32,ice)
+ box(-21,-67,42,23,ice);box(-16,-66,32,21,'#16314a')
+ for(let side of [-1,1]){
+ box(side*8-2,-61,5,t%3700<150?2:8,mint)
+ box(side*12-2,-52,4,2,'#fb8896')}
+ box(-3,-50,7,2,mint);if(happy)box(-2,-48,5,2,mint)
+ g.restore()
+}
+const filmContext=$('film').getContext('2d')
+export function drawFilm(kind,elapsed,t,done,show){
+ const old=g,previous=progress,oldLights=lights
+ g=filmContext;progress=done;lights=show.lamps
+ const final=kind==='final',opening=kind==='intro',night=opening&&elapsed>1050
+ const celebration=final&&elapsed>=3000
+ sky(t)
+ for(let j=0;j<2;j++)for(let i=0;i<22;i++){
+ let on=final?elapsed>3000+Math.abs(i-11)*60:opening?!night||elapsed<1050+i*50:done.has(7)||i%5===0
+ cabin(i*32-8,161+j*54,30,22+i*23%30,on,i+j)}
+ clock(216,189,t)
+ water(t,216)
+ for(let j=0;j<30;j++)box(j*22,210,22,6,ice)
+ festive(390,217,5,t,celebration||opening&&!night)
+ if(night)box(0,0,640,216,'#05153366')
+ if(celebration){
+ const now=(elapsed-3000)%show.duration
+ for(const [ms,x,y,color,size] of show.rockets){
+ const age=now-ms
+ if(age<0||age>1800)continue
+ const col=({red,green:mint,gold:amber,blue:'#72caff'})[color]||ice
+ const X=54+x*5.3,Y=137-y*.98
+ if(age<260){
+ for(let j=0;j<9;j++)box(X,210-(210-Y)*age/260+j*2,2,2,j?amber:ice)
+ continue}
+ let f=(age-260)/1540
+ g.globalAlpha=Math.min(1,(1-f)*2)
+ for(let i=0;i<46;i++){
+ let a=i*6.283/46,d=(12+size*10)*Math.sqrt(f)*(i%3?1:.64)
+ for(let k=0;k<3;k++)box(X+Math.cos(a)*(d-k*2),Y+Math.sin(a)*(d-k*2)+33*f*f,3-k,3-k,k?col:ice)}
+ for(let j=0;j<14;j++)box(X+Math.sin(t/200+j)*12,218+j*4,11,2,col)
+ g.globalAlpha=1
+ }
+ let sx=700-(elapsed-3000)/14%800
+ box(sx,78,25,7,red);box(sx-3,86,33,2,amber);glow(sx,76,mint,4)
+ for(let j=0;j<15;j++)box(sx+27+j*4,80+Math.sin(j+t/320)*4,2,2,amber)
+ }
+ for(let i=0;i<9;i++)pine(465+i*26,283,1.7+i%4)
+ box(0,281,640,19,'#a4c7e4');box(0,281,640,4,ice)
+ for(let j=0;j<12;j++){box(j*57,258,5,24,'#593e47');box(j*57,256,7,4,ice)}
+ box(0,260,640,4,'#5e3a43');box(0,258,640,2,ice)
+ byte(opening?Math.min(101,elapsed/12-30):101,280,t,celebration||kind==='win')
+ if(show.letter){
+  const x=171+Math.max(0,460-(elapsed-8000)*.62),y=248+Math.sin(t/340)*3
+  box(x-21,y-14,43,30,dark)
+  box(x-19,y-12,39,26,'#ffecbd')
+  for(let i=0;i<20;i++){
+   const h=y-12+(show.open?-1:1)*(14-i*.7)
+   box(x-i,h,2,2,'#b97653');box(x+i,h,2,2,'#b97653')
+  }
+  if(show.open){box(x-15,y-20,31,20,ice);for(let i=0;i<3;i++)box(x-11,y-16+i*5,22-i*4,2,'#5478a1')}
+  dot(x,y+3,4,red)
+ }
+ if(final&&!celebration){
+ g.font='900 72px monospace';g.textAlign='center';g.fillStyle=amber
+ g.fillText(String(3-Math.floor(elapsed/1000)),320,115)}
+ for(let j=0;j<110;j++)box(j*79%640,(j*23+t/(24+j%40))%300,1+j%2,2,'#ffffffaa')
+ g=old;progress=previous;lights=oldLights
 }

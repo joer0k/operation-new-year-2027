@@ -41,3 +41,19 @@ h1 em{font-size:7.1cqw;font-style:normal;letter-spacing:.025em}
 #town #pins .chosen{color:#241b2f;border-color:#fff1ba}
 #intro h1{line-height:1.07}
 #intro button{font-family:system-ui}
+#town #cinema{display:flex;gap:6px}
+#town #cinema button{width:auto;padding:.3em .6em;font-size:clamp(12px,1.1cqw,18px);color:#abdfed;background:#0b1c36;border:1px solid #426386}
+#town #cinema button[hidden]{display:none}
+#talk{margin:0 0 5px;color:#8ef1db;background:#102441;border:1px solid #35777f;padding:4px 10px}
+#story{padding:0;width:min(1100px,96vw,139vh);max-height:96dvh;background:#101f39;color:#e4f6ff;border:2px solid #6887a9;box-shadow:0 8px 0 #070d1d}
+#story::backdrop{background:#040919e8}
+#stage{position:relative;container-type:inline-size}
+#stamp,#skip{position:absolute;top:3%;background:#08172ecf;color:#fee4aa;padding:6px 12px;font:700 clamp(11px,1.4cqw,16px) monospace}
+#stamp{left:2%}#skip{right:2%;color:white}
+#greeting{position:absolute;top:12%;width:100%;text-align:center;font:1000 5.2cqw system-ui;color:#ffe08c;text-shadow:0 .4cqw #95394a,0 .65cqw #100d25;pointer-events:none}
+#sub{border-top:3px solid #53809e;padding:12px 3% 16px}
+#speaker{color:#74ecd0;font:bold 16px monospace;letter-spacing:2px}
+#speech{font-size:clamp(15px,1.6vw,21px);line-height:1.35;min-height:2.7em;margin:5px 0 10px}
+#choices{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+#choices button:last-child{background:#ffdb89;color:#201b32;font-weight:bold}
+@media(max-width:600px){#stamp,#skip{padding:4px;font-size:10px}#greeting{top:22%}}

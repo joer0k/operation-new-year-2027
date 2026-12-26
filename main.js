@@ -1,3 +1,4 @@
+import {introduction,finale,talk,paintStory,saveShow} from './story'
 import {openTown,closeTown,renderTown} from './town'
 import {EditorView,basicSetup} from 'codemirror'
 import {python} from '@codemirror/lang-python'
@@ -50,8 +51,15 @@ function stop(){
 }
 function town(map){
  if(editor)stop()
- openTown(map,done,levels,choose,index)
+ $('ending').hidden=done.size!==levels.length
+ openTown(map,done,levels,choose,index,i=>{
+  if(!done.size&&!localStorage.nyIntro)introduction(done,()=>{localStorage.nyIntro='1';choose(i)})
+  else choose(i)
+ })
 }
+$('opening').onclick=()=>introduction(done,()=>{localStorage.nyIntro='1'})
+$('ending').onclick=()=>finale(done,()=>town(true))
+$('talk').onclick=()=>talk(index,l,done)
 $('toMap').onclick=()=>town(true)
 function choose(i){
  closeTown()
@@ -81,9 +89,15 @@ function advance(t){
  if(!e){
  playing=false;highlight(record.line, true)
  if(record.msg)return status(record.msg)
+ const first=!done.has(index)
+ if(l.k==='fire')saveShow(record.events)
  if(l.k==="tree")localStorage.nyLights=JSON.stringify(state.bulbs);done.add(index);localStorage.nyDone=JSON.stringify([...done]);menu()
  status(index===levels.length-1&&done.size===levels.length?'С Новым 2027 годом! Североград спасён.':'✓ Миссия выполнена! '+(l.alt?'Обе проверки пройдены.':''))
  $('next').hidden=false; $('next').textContent=index===levels.length-1||done.size===levels.length?'Увидеть город →':'Дальше →'
+ if(first&&done.size===levels.length){
+  if(document.body.classList.contains('portrait'))portrait(false)
+  finale(done,()=>town(true))
+ }else if(first&&!document.body.classList.contains('portrait'))talk(index,l,done,true)
  return}
  highlight(e.line)
  let s=state
@@ -107,7 +121,7 @@ function advance(t){
 }
 let last=0
 function frame(t){
- if(!$('town').hidden){if(t-last>48){renderTown(t);last=t}}else if(t-last>32){
+ if($('story').open){if(t-last>40){paintStory(t);last=t}}else if(!$('town').hidden){if(t-last>48){renderTown(t);last=t}}else if(t-last>32){
  last=t
  for(let j=0;j<20&&playing&&t>=due;j++)advance(t)
  draw(l,state,t)}
@@ -129,6 +143,7 @@ $('vertical').onclick=()=>portrait(!document.body.classList.contains('portrait')
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 $('next').onclick=()=>index===levels.length-1||done.size===levels.length?town(true):choose(index+1)
 window.onkeydown=e=>{
+ if($('story').open)return
  if(!$('town').hidden){if(e.key==='Escape')town(false);return}
  if(e.key==='Escape'){if(document.body.classList.contains('portrait'))portrait(false);else stop()}
  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();run()}
@@ -138,6 +153,7 @@ index=levels[localStorage.nyLast]?Number(localStorage.nyLast):0
 if(levels[start])choose(start);else town(location.hash==='#map')
 boot();requestAnimationFrame(frame)
 window.addEventListener('hashchange',()=>{
+ if($('story').open)$('story').close()
  if(document.body.classList.contains('portrait'))portrait(false)
  const id=Number(location.hash.slice(1))-1
  if(levels[id])choose(id)
