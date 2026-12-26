@@ -5,3 +5,39 @@
 .portrait #bar{opacity:1;left:8px;top:54px;width:104px}
 .portrait #bar>*{width:100%}
 @media(max-width:760px){.portrait{padding-top:48px}.portrait #bar{position:static;width:100%}.portrait #bar>*{width:auto}.portrait #editor{height:42vh}}
+.inTown>header,.inTown>main{display:none}
+.inTown{width:100%;background:#070f22}
+#town{margin:auto;width:min(100%,165vh,1580px);font-size:clamp(14px,1.3vw,20px)}
+#town.map{width:min(100%,143vh,1500px)}
+#skyline{position:relative;isolation:isolate;container-type:inline-size}
+#vista{width:100%;max-height:none}
+#intro{position:absolute;left:8%;top:13%;font-family:monospace}
+.date{font-size:1.23cqw;letter-spacing:.16em;color:#9be7e0;font-weight:bold}
+h1{font:1000 5.85cqw/.98 system-ui;letter-spacing:-.055em;margin:1.7cqw 0 3cqw;color:#edfaff;text-shadow:0 .36cqw #5686b2,0 .7cqw #0d1d39}
+h1 span,h1 em{color:#ffdc81;text-shadow:0 .35cqw #b65b39,0 .68cqw #301e36}
+h1 em{font-size:7.1cqw;font-style:normal;letter-spacing:.025em}
+#town button{font-weight:700;color:#e1f3ff;background:#142b49;border:2px solid #6187a8;box-shadow:0 4px #071732;transition:transform .15s}
+#intro button{display:block;width:24cqw;margin-top:1.1cqw;padding:.85cqw;font-size:1.55cqw}
+#town #resume,#town .chosen{background:#ffda82;color:#30223a;border-color:#fff1ba;box-shadow:0 4px #a45436}
+#town button:hover,#town button:focus-visible{transform:translateY(-3px);border-color:white;filter:brightness(1.15)}
+#town:not(.map) :is(#pins,#mapNav,#tray),.map #intro{display:none}
+#mapNav{position:absolute;top:2%;left:2%;right:2%;display:flex;align-items:center;justify-content:space-between;color:#ffe4a3}
+#mapNav strong{margin:0;text-transform:uppercase;font-size:2cqw;letter-spacing:.16em}
+#pins button{position:absolute;translate:-50% -50%;white-space:nowrap;font-size:clamp(12px,1.5cqw,20px);padding:.35em .68em}
+#pins button:after{content:'';position:absolute;left:47%;bottom:-9px;border:5px solid transparent;border-top-color:inherit;border-bottom:none}
+#tray,#missions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#tray{background:#10223d;border-top:3px solid #446185;justify-content:space-between;padding:15px 3%}
+#detail{color:#bbd4e5;font-size:.86em}
+#missions button{padding:10px}
+#town .passed{color:#83f5c2;border-color:#399e8b}
+.inTown footer{justify-content:center}
+@media(max-width:740px){
+#skyline{overflow:hidden}#town:not(.map) #vista{height:66vh;object-fit:cover;object-position:35%}
+#intro{top:12%;left:6%;text-shadow:1px 2px #091835}h1{font-size:10cqw}h1 em{font-size:13cqw}.date{font-size:2.8cqw}
+#intro button{font-size:16px;width:50cqw;padding:10px;margin-top:12px}
+#mapNav strong{display:none}#mapNav button,#pins button{font-size:11px;padding:3px}#mapNav{font-size:12px}
+#missions{gap:7px}#missions button{font-size:13px;padding:6px}
+}
+#town #pins .chosen{color:#241b2f;border-color:#fff1ba}
+#intro h1{line-height:1.07}
+#intro button{font-family:system-ui}

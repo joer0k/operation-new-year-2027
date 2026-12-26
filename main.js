@@ -1,3 +1,4 @@
+import {openTown,closeTown,renderTown} from './town'
 import {EditorView,basicSetup} from 'codemirror'
 import {python} from '@codemirror/lang-python'
 import {oneDark} from '@codemirror/theme-one-dark'
@@ -47,7 +48,13 @@ function stop(){
  playing=false;clearTimeout(timer);if(busy)boot()
  status('Остановлено. Код сохранён.')
 }
+function town(map){
+ if(editor)stop()
+ openTown(map,done,levels,choose,index)
+}
+$('toMap').onclick=()=>town(true)
 function choose(i){
+ closeTown()
  stop();index=i;l=levels[i];menu();record=null
  localStorage.nyLast=i;history.replaceState(null,'','#'+(i+1))
  $('city').textContent='СЕВЕРОГРАД   /   МИССИЯ '+(i+1)
@@ -74,9 +81,9 @@ function advance(t){
  if(!e){
  playing=false;highlight(record.line, true)
  if(record.msg)return status(record.msg)
- done.add(index);localStorage.nyDone=JSON.stringify([...done]);menu()
+ if(l.k==="tree")localStorage.nyLights=JSON.stringify(state.bulbs);done.add(index);localStorage.nyDone=JSON.stringify([...done]);menu()
  status(index===levels.length-1&&done.size===levels.length?'С Новым 2027 годом! Североград спасён.':'✓ Миссия выполнена! '+(l.alt?'Обе проверки пройдены.':''))
- $('next').hidden=index===levels.length-1
+ $('next').hidden=false; $('next').textContent=index===levels.length-1||done.size===levels.length?'Увидеть город →':'Дальше →'
  return}
  highlight(e.line)
  let s=state
@@ -88,7 +95,7 @@ function advance(t){
  if(e.dig){let [x,y,d]=e.dig;s.old=s.grid[y][x];s.grid[y][x]=String(d)}
  if(e.bulb){s.bulbs[e.bulb[0]]=e.bulb[1];s.lastLamp=e.bulb[0]}
  if(e.report)s.report=e.report
- if(e.star){s.star=true;s.starTime=t;localStorage.nyLights=JSON.stringify(s.bulbs)}
+ if(e.star){s.star=true;s.starTime=t}
  if(e.box){s.bin=e.box;s.idx++;s.boxes[e.box]++}
  if(e.city){(s.visited??=new Set(["A"])).add(e.city);s.from=s.city;s.city=e.city;s.fuel=e.fuel}
  if(e.tick)s.tick=true
@@ -100,7 +107,7 @@ function advance(t){
 }
 let last=0
 function frame(t){
- if(t-last>32){
+ if(!$('town').hidden){if(t-last>48){renderTown(t);last=t}}else if(t-last>32){
  last=t
  for(let j=0;j<20&&playing&&t>=due;j++)advance(t)
  draw(l,state,t)}
@@ -120,10 +127,19 @@ function portrait(on){
 }
 $('vertical').onclick=()=>portrait(!document.body.classList.contains('portrait'))
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
-$('next').onclick=()=>choose(index+1)
+$('next').onclick=()=>index===levels.length-1||done.size===levels.length?town(true):choose(index+1)
 window.onkeydown=e=>{
+ if(!$('town').hidden){if(e.key==='Escape')town(false);return}
  if(e.key==='Escape'){if(document.body.classList.contains('portrait'))portrait(false);else stop()}
  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();run()}
  if(e.key==='F10'){e.preventDefault();$('step').click()}}
 const start=Number(location.hash.slice(1))-1
-choose(levels[start]?start:Number(localStorage.nyLast||0));boot();requestAnimationFrame(frame)
+index=levels[localStorage.nyLast]?Number(localStorage.nyLast):0
+if(levels[start])choose(start);else town(location.hash==='#map')
+boot();requestAnimationFrame(frame)
+window.addEventListener('hashchange',()=>{
+ if(document.body.classList.contains('portrait'))portrait(false)
+ const id=Number(location.hash.slice(1))-1
+ if(levels[id])choose(id)
+ else town(location.hash==='#map')
+})
