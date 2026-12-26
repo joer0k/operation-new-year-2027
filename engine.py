@@ -114,7 +114,7 @@ def simulate(s, code):
             if city!='F':return "Доедь до F."
     elif k=='clock':
         def result():
-            for t in (s['t'],0,59,60,3599,3600,86399,86400,90125):
+            for t in s.get('times',(s['t'],0,59,60,3599,3600,86399,86400,90125)):
                 if env['clock'](t)!=(t//3600%24,t//60%60,t%60):return f"Проверь clock({t})."
             emit(tick=True)
     else:

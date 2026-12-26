@@ -1,3 +1,4 @@
+import {attempt,award,display,extra} from './progress'
 import {locationSound,quiet,actionSound,cue} from './sound'
 import {introduction,finale,talk,paintStory,saveShow} from './story'
 import {openTown,closeTown,renderTown} from './town'
@@ -26,7 +27,7 @@ function highlight(n,err=false){
 function status(s){$('status').textContent=s}
 function menu(){
  $('levels').replaceChildren(...levels.map((a,i)=>new Option((done.has(i)?'✓ ':'')+(i+1)+'. '+a.title,i)))
- $('levels').value=index;$('score').textContent=done.size+' / '+levels.length
+ $('levels').value=index;display(index)
 }
 function reset(){
  quiet()
@@ -36,11 +37,12 @@ function reset(){
 }
 function boot(){
  worker?.terminate();ready=false;busy=false;$('step').disabled=$('run').disabled=true
- const w=worker=new Worker('./worker.js')
+ const w=worker=new Worker('./worker.js?v=stars1')
  w.onerror=()=>status('Не удалось загрузить Python. Обнови страницу.')
  w.onmessage=({data})=>{
  if(w!==worker)return
  if(data==='ready'){ready=true;$('step').disabled=$('run').disabled=false;if($('status').textContent.startsWith('Загрузка'))status('Python готов · Ctrl / ⌘ + Enter');return}
+ if(data.base){pending=data.base;return}
  clearTimeout(timer);busy=false
  if(data.error){status(data.error);boot();return}
  record=data;playing=!single;status(single?'Нажми «Шаг» для продолжения':'Выполнение…')
@@ -79,13 +81,17 @@ function choose(i){
  })]})
  reset();status(ready?'Python готов':'Загрузка Python…')
 }
-let single=false
+let single=false,pending=null
 function run(step=false){
  if(!ready||busy)return
 
  reset();record=null;busy=true;single=step;status('Проверяем программу…')
- worker.postMessage({engine,level:l,code:editor.state.doc.toString()})
- timer=setTimeout(()=>{stop();status('Лимит 6 секунд. Проверь условие цикла.')},6000)
+ pending=null;attempt(index)
+ worker.postMessage({engine,level:l,extra:extra[index],code:editor.state.doc.toString()})
+ timer=setTimeout(()=>{
+ if(pending){worker.onmessage({data:{...pending,incomplete:true}});return}
+ stop();status('Лимит 6 секунд. Проверь условие цикла.')
+ },6000)
 }
 function advance(t){
  if(!record)return
@@ -95,14 +101,15 @@ function advance(t){
  if(record.msg)return status(record.msg)
  cue("win")
  const first=!done.has(index)
+ const result=award(index,record)
  if(l.k==='fire')saveShow(record.events)
  if(l.k==="tree")localStorage.nyLights=JSON.stringify(state.bulbs);done.add(index);localStorage.nyDone=JSON.stringify([...done]);menu()
- status(index===levels.length-1&&done.size===levels.length?'С Новым 2027 годом! Североград спасён.':'✓ Миссия выполнена! '+(l.alt?'Обе проверки пройдены.':''))
+ status('✓ Миссия выполнена! '+result)
  $('next').hidden=false; $('next').textContent=index===levels.length-1||done.size===levels.length?'Увидеть город →':'Дальше →'
  if(first&&done.size===levels.length){
   if(document.body.classList.contains('portrait'))portrait(false)
-  finale(done,()=>town(true))
- }else if(first&&!document.body.classList.contains('portrait'))talk(index,l,done,true)
+  finale(done,()=>town(true),result)
+ }else if(first&&!document.body.classList.contains('portrait'))talk(index,l,done,true,result)
  return}
  highlight(e.line)
  let s=state
@@ -124,6 +131,7 @@ function advance(t){
 }
 let last=0
 function frame(t){
+ if($('stats').open){requestAnimationFrame(frame);return}
  if($('story').open){if(t-last>40){paintStory(t);last=t}}else if(!$('town').hidden){if(t-last>48){renderTown(t);last=t}}else if(t-last>32){
  last=t
  for(let j=0;j<20&&playing&&t>=due;j++)advance(t)

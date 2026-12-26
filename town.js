@@ -1,3 +1,4 @@
+import {rating} from './progress'
 const $=id=>document.getElementById(id)
 let g=$('vista').getContext('2d')
 const ice='#d7edff',dark='#101d3c',amber='#ffcd75',mint='#55f6c2',red='#fa586b'
@@ -33,7 +34,7 @@ export function openTown(map,done,levels,choose,last,begin){
  $('detail').textContent=desc[ids.filter(id=>done.has(id)).length]
  $('missions').replaceChildren(...ids.map(id=>{
  const b=document.createElement('button')
- b.textContent=(done.has(id)?'✓ ':'')+(id+1)+'. '+levels[id].title
+ b.textContent=(done.has(id)?'✓ ':'')+(id+1)+'. '+levels[id].title+'  '+rating(id)
  b.classList.toggle('passed',done.has(id))
  b.onclick=()=>choose(id)
  return b

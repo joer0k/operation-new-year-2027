@@ -59,15 +59,16 @@ export function introduction(progress,cb){
  line('Я придержу стрелки. Можно думать сколько угодно, запускать код заново и проверять каждое действие по шагам.',[['Открыть терминал →',end]])}
  first()
 }
-export function talk(i,level,progress,won=false){
+export function talk(i,level,progress,won=false,reward=''){
  scene(won?'win':'talk',progress,null)
  $('stamp').textContent='МИССИЯ '+(i+1)+' / 10'
- function brief(){line(calls[i][won?1:0],[[won?'Что осталось?':'Дай подсказку',hint],['К терминалу →',end]])}
+ function brief(){line(calls[i][won?1:0]+(reward?"  "+reward:""),[[won?'Что осталось?':'Дай подсказку',hint],['К терминалу →',end]])}
  function hint(){line(won?'Восстановлено систем: '+progress.size+' из 10. Незавершённые миссии можно выбрать на карте города.':level.hint,[['Назад',brief],['К терминалу →',end]])}
  brief()
 }
-export function finale(progress,cb){
+export function finale(progress,cb,reward=''){
  scene('final',progress,cb)
+ if(reward)$('speech').textContent+=' '+reward
 }
 export function paintStory(t){
  const elapsed=t-started

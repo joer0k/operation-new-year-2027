@@ -67,3 +67,27 @@ h1 em{font-size:7.1cqw;font-style:normal;letter-spacing:.025em}
 #mixClose{background:#7de0be;color:#0c2431;font-weight:bold}
 #mixInfo{font-size:14px;color:#bbd4e5}
 @media(max-width:430px){#mixer{padding:10px;font-size:13px}#mixer div{gap:4px}#mixer button{padding:6px}}
+#town #profile{position:absolute;right:2%;top:calc(3% + 45px);z-index:2;color:#ffdf92}
+#town.map #profile{top:auto;bottom:2%;right:calc(2% + 82px)}
+#stats{background:#10223d;color:#ddedff;padding:18px 24px;width:min(840px,96vw);max-height:92dvh;border:2px solid #6187a8;font-size:15px}
+#stats::backdrop{background:#040919dc}
+.statsHead{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+#statsLine{margin:12px 0;color:#83ebce}
+#statsTotal{font-size:21px}
+.scrollTable{overflow:auto}
+#stats table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}
+#stats td,#stats th{text-align:left;padding:5px 9px;border-bottom:1px solid #28415e}
+#stats th{background:#213959;color:#abcae6}
+#stats td:nth-child(2){color:#ffdc7f;letter-spacing:2px}
+#stats tr:hover{background:#1b3555}
+#stats .fine{font-size:13px;color:#acc6dc;margin:10px 0}
+#stats h3{margin:16px 0 6px}
+#badges{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;font-size:13px}
+#badges div{padding:7px 0;border-top:2px solid #395775}
+#badges .earned{border-color:#68d9c1}
+#badges .locked,#badges .locked b{color:#adc3d9}
+#badges b{font-size:15px}
+#rating{letter-spacing:.02em}
+@media(max-width:740px){#badges{grid-template-columns:1fr 1fr}#town #profile,#town #townSound{font-size:11px;padding:4px}#town.map #profile{right:60px}#town:not(.map) #profile{top:3%;right:65px}#stats{padding:10px}}
+#stats .statsHead{position:sticky;top:-18px;z-index:2;background:#10223d;padding:8px 0}
+#stats td:last-child{white-space:normal}
