@@ -88,6 +88,7 @@ def simulate(s, code):
         def report(v):
             nonlocal answer
             answer=v
+            emit(report=str(v)[:20])
         pairs=[u+v for u,v in zip(a,a[1:]) if (u>1500)!=(v>1500)]
         env.update(has_gift=lambda:idx<len(a),get_weight=weight,send=send,report=report,weights=lambda:a.copy())
         def result():

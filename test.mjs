@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 const b=await chromium.launch({channel:'chrome',args:['--disable-gpu']})
 try{
 const p=await b.newPage({viewport:{width:1280,height:720}})
-p.on('pageerror',console.error)
+p.on('pageerror',e=>{throw e})
 p.on('console',m=>{if(m.type()==='error')console.log(m.text())})
 await p.goto(process.env.GAME_URL??'http://127.0.0.1:5173/')
 const snow=`seen=set()
@@ -36,6 +36,12 @@ go(['A'],0)
 for x in min(routes)[1][1:]:travel(x)`,`def clock(t):return t//3600%24,t//60%60,t%60`,`for c in ['red','blue','gold']:
     for x in [20,80]:firework(x,50,c,3)
     wait(.4)`)
+await p.click('#vertical')
+assert.match(await p.innerText('#vertical'),/Выйти/)
+await p.click('#vertical')
+await p.click('#vertical')
+await p.keyboard.press('Escape')
+await p.waitForSelector('#levels:visible')
 await p.selectOption('#levels','2')
 await p.locator('.cm-content').fill('clear_snow()\nmove(East)')
 await p.click('#step');await p.waitForSelector('.lit')
@@ -48,6 +54,7 @@ await p.waitForFunction(()=>/✓|спасён|Лимит|Строка|Прове
 return p.innerText('#status')}
 for(let i=0;i<10;i++){
  await p.selectOption('#levels',String(i))
+ if(process.env.PREVIEW)await p.locator('canvas').screenshot({path:'../../work/view'+i+'.png'})
  if(i===4&&process.env.SHOT)await p.locator('canvas').screenshot({path:process.env.SHOT})
  const t=await run(tests[i]);console.log(i,t);assert.match(t,/✓|спасён/)
 }
