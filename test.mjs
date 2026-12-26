@@ -5,8 +5,30 @@ try{
 const p=await b.newPage({viewport:{width:1280,height:720}})
 p.on('pageerror',e=>{throw e})
 p.on('console',m=>{if(m.type()==='error')console.log(m.text())})
+await p.addInitScript(()=>{
+ window.audioChecks={decoded:[],sources:0}
+ window.AudioContext=class extends AudioContext{
+ constructor(){super();window.testContext=this}
+ async decodeAudioData(data){const b=await super.decodeAudioData(data);audioChecks.decoded.push(b.duration);return b}
+ createBufferSource(){audioChecks.sources++;return super.createBufferSource()}
+ createDynamicsCompressor(){const node=super.createDynamicsCompressor();window.meter=this.createAnalyser();node.connect(meter);return node}
+ }
+})
 await p.goto(process.env.GAME_URL??'http://127.0.0.1:5173/')
 if(process.env.PREVIEW)await p.screenshot({path:'../../work/home.png'})
+await p.click('#townSound')
+await p.waitForFunction(()=>audioChecks.decoded.length===2&&testContext.state==='running')
+await p.waitForFunction(()=>{const a=new Float32Array(meter.fftSize);meter.getFloatTimeDomainData(a);return a.some(x=>Math.abs(x)>.002)})
+console.log('Audio ready',await p.evaluate(()=>audioChecks))
+await p.click('#musicMute');await p.click('#fxMute')
+await p.reload();await p.click('#townSound')
+for(const id of ['music','fx']){assert.equal(await p.inputValue('#'+id),'0');await p.click('#'+id+'Mute')}
+await p.click('#mixClose')
+await p.waitForFunction(()=>audioChecks.decoded.length===2)
+await p.evaluate(()=>{Object.defineProperty(document,'hidden',{value:true,configurable:true});document.dispatchEvent(new Event('visibilitychange'))})
+await p.waitForFunction(()=>testContext.state==='suspended')
+await p.evaluate(()=>{delete document.hidden;document.dispatchEvent(new Event('visibilitychange'))})
+await p.waitForFunction(()=>testContext.state==='running')
 await p.click('#resume')
 await p.waitForSelector('#story[open]')
 await p.waitForTimeout(2100)
@@ -69,11 +91,12 @@ await p.selectOption('#levels','2')
 await p.locator('.cm-content').fill('clear_snow()\nmove(East)')
 await p.click('#step');await p.waitForSelector('.lit')
 await p.click('#replay');await p.getByText(/Осталось слоёв/).waitFor()
-await p.selectOption('#speed','9999')
+assert.ok(await p.evaluate(()=>audioChecks.sources>=3))
+await p.selectOption('#speed','4')
 async function run(s){
 await p.locator('.cm-content').fill(s)
-await p.click('#run',{timeout:10000})
-await p.waitForFunction(()=>/✓|спасён|Лимит|Строка|Проверь|Ошибка|Traceback/.test(document.querySelector('#status').textContent),null,{timeout:10000})
+await p.click('#run',{timeout:25000})
+await p.waitForFunction(()=>/✓|спасён|Лимит|Строка|Проверь|Ошибка|Traceback/.test(document.querySelector('#status').textContent),null,{timeout:25000})
 return p.innerText('#status')}
 for(let i=0;i<10;i++){
  await p.selectOption('#levels',String(i))

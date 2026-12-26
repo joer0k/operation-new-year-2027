@@ -1,3 +1,4 @@
+import {locationSound,quiet,actionSound,cue} from './sound'
 import {introduction,finale,talk,paintStory,saveShow} from './story'
 import {openTown,closeTown,renderTown} from './town'
 import {EditorView,basicSetup} from 'codemirror'
@@ -10,7 +11,7 @@ import {levels,docs} from './levels'
 import {draw} from './world'
 import engine from './engine.py?raw'
 const $=id=>document.getElementById(id)
-let index=0,l,state,worker,ready=false,busy=false,timer,editor,record,ptr=0,playing=false,due=0,ac
+let index=0,l,state,worker,ready=false,busy=false,timer,editor,record,ptr=0,playing=false,due=0
 const done=new Set(JSON.parse(localStorage.nyDone||'[]'))
 const mark=StateEffect.define()
 const lines=StateField.define({create:()=>Decoration.none,update:(d,tr)=>{
@@ -28,6 +29,7 @@ function menu(){
  $('levels').value=index;$('score').textContent=done.size+' / '+levels.length
 }
 function reset(){
+ quiet()
  playing=false;ptr=0;due=0
  state={grid:l.grid?.map(r=>[...r]),pos:[0,0],steps:0,ms:1,at:0,bulbs:[],idx:0,boxes:[0,0,0,0],city:'A',fuel:l.fuel,fires:[],lights:JSON.parse(localStorage.nyLights||"[]")}
  $('log').textContent='';$('next').hidden=true;highlight(0)
@@ -46,12 +48,14 @@ function boot(){
  boot()
  }}
 function stop(){
+ quiet()
  playing=false;clearTimeout(timer);if(busy)boot()
  status('Остановлено. Код сохранён.')
 }
 function town(map){
  if(editor)stop()
  $('ending').hidden=done.size!==levels.length
+ locationSound("town")
  openTown(map,done,levels,choose,index,i=>{
   if(!done.size&&!localStorage.nyIntro)introduction(done,()=>{localStorage.nyIntro='1';choose(i)})
   else choose(i)
@@ -63,7 +67,7 @@ $('talk').onclick=()=>talk(index,l,done)
 $('toMap').onclick=()=>town(true)
 function choose(i){
  closeTown()
- stop();index=i;l=levels[i];menu();record=null
+ stop();index=i;l=levels[i];locationSound(l.k);menu();record=null
  localStorage.nyLast=i;history.replaceState(null,'','#'+(i+1))
  $('city').textContent='СЕВЕРОГРАД   /   МИССИЯ '+(i+1)
  document.querySelector('h2').textContent=l.title
@@ -78,7 +82,7 @@ function choose(i){
 let single=false
 function run(step=false){
  if(!ready||busy)return
- if($('audio').checked){ac??=new AudioContext();ac.resume()}
+
  reset();record=null;busy=true;single=step;status('Проверяем программу…')
  worker.postMessage({engine,level:l,code:editor.state.doc.toString()})
  timer=setTimeout(()=>{stop();status('Лимит 6 секунд. Проверь условие цикла.')},6000)
@@ -89,6 +93,7 @@ function advance(t){
  if(!e){
  playing=false;highlight(record.line, true)
  if(record.msg)return status(record.msg)
+ cue("win")
  const first=!done.has(index)
  if(l.k==='fire')saveShow(record.events)
  if(l.k==="tree")localStorage.nyLights=JSON.stringify(state.bulbs);done.add(index);localStorage.nyDone=JSON.stringify([...done]);menu()
@@ -114,10 +119,8 @@ function advance(t){
  if(e.city){(s.visited??=new Set(["A"])).add(e.city);s.from=s.city;s.city=e.city;s.fuel=e.fuel}
  if(e.tick)s.tick=true
  if(e.fire){s.fires=s.fires.filter(f=>t-f[4]<2300).slice(-79);s.fires.push([...e.fire,t])}
- if(ac&&$('audio').checked&&!e.log&&!e.delay&&+$('speed').value<=2){
- let o=ac.createOscillator(),g=ac.createGain()
- o.frequency.value=e.dig?120:e.pos?175:390+ptr%6*55;g.gain.value=.036;g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.12)
- o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.13)}
+ actionSound(e,+$('speed').value)
+
 }
 let last=0
 function frame(t){
@@ -143,7 +146,7 @@ $('vertical').onclick=()=>portrait(!document.body.classList.contains('portrait')
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 $('next').onclick=()=>index===levels.length-1||done.size===levels.length?town(true):choose(index+1)
 window.onkeydown=e=>{
- if($('story').open)return
+ if($('story').open||$('mixer').open)return
  if(!$('town').hidden){if(e.key==='Escape')town(false);return}
  if(e.key==='Escape'){if(document.body.classList.contains('portrait'))portrait(false);else stop()}
  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();run()}

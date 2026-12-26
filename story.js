@@ -1,3 +1,4 @@
+import {sceneSound,cue} from './sound'
 import {drawFilm} from './town'
 const $=id=>document.getElementById(id)
 const dialog=$('story')
@@ -35,7 +36,7 @@ export function saveShow(events){
  localStorage.nyShow=JSON.stringify(rockets)
 }
 function scene(type,progress,cb){
- kind=type;started=performance.now();done=progress;finish=cb;phase=-1
+ sceneSound(type);kind=type;started=performance.now();done=progress;finish=cb;phase=-1
  const list=JSON.parse(localStorage.nyShow||'[]')
  const rockets=list.length?list:['gold','red','green','blue','gold'].flatMap((color,i)=>[1,-1].map(d=>[i*630,50+d*(15+i*4),50+i*10,color,3+i%3]))
  const scale=Math.min(1,11000/Math.max(1,rockets.at(-1)[0]))
@@ -71,6 +72,14 @@ export function finale(progress,cb){
 export function paintStory(t){
  const elapsed=t-started
  if(kind==='final'){
+ const sec=Math.floor(elapsed/1000)
+ if(sec!==show.second&&sec<4){cue(sec===3?'midnight':'tick');show.second=sec}
+ if(elapsed>=3000){
+ const now=(elapsed-3000)%show.duration
+ const before=show.prev??-1
+ if(show.rockets.some(([ms])=>ms>(before>now?-1:before)&&ms<=now)&&t-(show.lastBoom||-1000)>160){cue('fire',.26);show.lastBoom=t}
+ show.prev=now
+ }
  show.letter=elapsed>=8000
  const step=elapsed<3000?0:elapsed<8000?1:2
  if(step!==phase){
@@ -79,7 +88,7 @@ export function paintStory(t){
  const again=['Ещё раз',()=>finale(done,finish)],back=['На карту →',end]
  if(!step)line('Все десять систем на связи. Я отпускаю стрелку. Считаем вместе!',[back])
  if(step===1)line('Смотри на реку! Там теперь целых два салюта. Один в небе, второй в воде.',[again,back])
- if(step===2)line('На письме без адреса проступили слова! На конверте написано «Тому, кто вернул нам Новый год». Это тебе.',[again,['Открыть письмо',()=>{show.open=true;line('Спасибо за свет в окнах, за чистые дорожки и за подарки у дверей. А больше всего за то, что мы встретили Новый год вместе. С праздником!',[again,back],'ЖИТЕЛИ СЕВЕРОГРАДА')}]])
+ if(step===2)line('На письме без адреса проступили слова! На конверте написано «Тому, кто вернул нам Новый год». Это тебе.',[again,['Открыть письмо',()=>{cue('paper');show.open=true;line('Спасибо за свет в окнах, за чистые дорожки и за подарки у дверей. А больше всего за то, что мы встретили Новый год вместе. С праздником!',[again,back],'ЖИТЕЛИ СЕВЕРОГРАДА')}]])
  }
  $('stamp').textContent=step?'01 ЯНВ  /  00:00:00':'31 ДЕК  /  23:59:'+(57+Math.floor(elapsed/1000))
  }
