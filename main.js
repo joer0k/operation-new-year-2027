@@ -1,3 +1,4 @@
+import {teacher,custom,loadLesson,clearLesson,changeCode,track} from './teacher'
 import {attempt,award,display,extra} from './progress'
 import {locationSound,quiet,actionSound,cue} from './sound'
 import {introduction,finale,talk,paintStory,saveShow} from './story'
@@ -44,18 +45,20 @@ function boot(){
  if(data==='ready'){ready=true;$('step').disabled=$('run').disabled=false;if($('status').textContent.startsWith('Загрузка'))status('Python готов · Ctrl / ⌘ + Enter');return}
  if(data.base){pending=data.base;return}
  clearTimeout(timer);busy=false
- if(data.error){status(data.error);boot();return}
+ if(data.error){track('Ошибка выполнения');status(data.error);boot();return}
  record=data;playing=!single;status(single?'Нажми «Шаг» для продолжения':'Выполнение…')
  if(single)advance(performance.now())
  boot()
  }}
 function stop(){
+ if(busy||playing&&!record?.counted)track('Остановлено')
  quiet()
  playing=false;clearTimeout(timer);if(busy)boot()
  status('Остановлено. Код сохранён.')
 }
 function town(map){
  if(editor)stop()
+ clearLesson()
  $('ending').hidden=done.size!==levels.length
  locationSound("town")
  openTown(map,done,levels,choose,index,i=>{
@@ -67,17 +70,21 @@ $('opening').onclick=()=>introduction(done,()=>{localStorage.nyIntro='1'})
 $('ending').onclick=()=>finale(done,()=>town(true))
 $('talk').onclick=()=>talk(index,l,done)
 $('toMap').onclick=()=>town(true)
-function choose(i){
+function choose(i,assignment,source){
  closeTown()
- stop();index=i;l=levels[i];locationSound(l.k);menu();record=null
+ stop()
+ if(!assignment){
+ clearLesson();index=i;menu()
  localStorage.nyLast=i;history.replaceState(null,'','#'+(i+1))
- $('city').textContent='СЕВЕРОГРАД   /   МИССИЯ '+(i+1)
+ }
+ l=assignment??levels[i];locationSound(l.k);record=null
+ $('city').textContent=assignment?'СЕВЕРОГРАД   /   ЗАДАНИЕ ПРЕПОДАВАТЕЛЯ':'СЕВЕРОГРАД   /   МИССИЯ '+(i+1)
  document.querySelector('h2').textContent=l.title
  for(const a of ['task','hint'])$(a).textContent=l[a]
- $('docs').textContent=docs[l.k];$('help').open=false
+ $('docs').textContent=docs[l.k];$('help').hidden=!l.hint;$('help').open=false
  editor?.destroy()
- editor=new EditorView({parent:$('editor'),doc:localStorage['nyCode'+i]??l.code,extensions:[basicSetup,python(),oneDark,lines,keymap.of([indentWithTab]),EditorView.updateListener.of(u=>{
- if(u.docChanged){localStorage['nyCode'+i]=u.state.doc.toString();if(busy||playing)stop();record=null;$('next').hidden=true;status('Изменения сохранены')}
+ editor=new EditorView({parent:$('editor'),doc:source??localStorage['nyCode'+i]??l.code,extensions:[basicSetup,python(),oneDark,lines,keymap.of([indentWithTab]),EditorView.updateListener.of(u=>{
+ if(u.docChanged){if(busy||playing)stop();if(assignment)changeCode(u.state.doc.toString());else localStorage['nyCode'+i]=u.state.doc.toString();record=null;$('next').hidden=true;status('Изменения сохранены')}
  })]})
  reset();status(ready?'Python готов':'Загрузка Python…')
 }
@@ -86,11 +93,11 @@ function run(step=false){
  if(!ready||busy)return
 
  reset();record=null;busy=true;single=step;status('Проверяем программу…')
- pending=null;attempt(index)
- worker.postMessage({engine,level:l,extra:extra[index],code:editor.state.doc.toString()})
+ pending=null;if(custom())track('В процессе',[],true);else attempt(index)
+ worker.postMessage({engine,level:l,extra:custom()?[]:extra[index],code:editor.state.doc.toString()})
  timer=setTimeout(()=>{
  if(pending){worker.onmessage({data:{...pending,incomplete:true}});return}
- stop();status('Лимит 6 секунд. Проверь условие цикла.')
+ stop();track('Лимит 6 секунд');status('Лимит 6 секунд. Проверь условие цикла.')
  },6000)
 }
 function advance(t){
@@ -98,6 +105,11 @@ function advance(t){
  const e=record.events[ptr++]
  if(!e){
  playing=false;highlight(record.line, true)
+ if(custom()){
+ if(!record.counted){track(record.msg||'Выполнено',record.events);record.counted=true}
+ if(!record.msg)cue('win')
+ return status(record.msg||'✓ Задание выполнено!')
+ }
  if(record.msg)return status(record.msg)
  cue("win")
  const first=!done.has(index)
@@ -131,7 +143,7 @@ function advance(t){
 }
 let last=0
 function frame(t){
- if($('stats').open){requestAnimationFrame(frame);return}
+ if($('stats').open||$('desk').open||$('shareBox').open){requestAnimationFrame(frame);return}
  if($('story').open){if(t-last>40){paintStory(t);last=t}}else if(!$('town').hidden){if(t-last>48){renderTown(t);last=t}}else if(t-last>32){
  last=t
  for(let j=0;j<20&&playing&&t>=due;j++)advance(t)
@@ -159,14 +171,22 @@ window.onkeydown=e=>{
  if(e.key==='Escape'){if(document.body.classList.contains('portrait'))portrait(false);else stop()}
  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();run()}
  if(e.key==='F10'){e.preventDefault();$('step').click()}}
-const start=Number(location.hash.slice(1))-1
+const cabinet=teacher((level,code)=>choose(index,level,code))
+function route(){
+ const id=Number(location.hash.slice(1))-1
+ if(/^#(answer|task)=/.test(location.hash)){
+ if(editor)stop()
+ if(!l){const h=location.hash;town(false);history.replaceState(null,'',h)}
+ return loadLesson(location.hash)
+ }
+ if(levels[id])choose(id)
+ else {const h=location.hash;town(h==='#map');if(h==='#teacher')cabinet('create')}
+}
 index=levels[localStorage.nyLast]?Number(localStorage.nyLast):0
-if(levels[start])choose(start);else town(location.hash==='#map')
+route()
 boot();requestAnimationFrame(frame)
 window.addEventListener('hashchange',()=>{
  if($('story').open)$('story').close()
  if(document.body.classList.contains('portrait'))portrait(false)
- const id=Number(location.hash.slice(1))-1
- if(levels[id])choose(id)
- else town(location.hash==='#map')
+ route()
 })

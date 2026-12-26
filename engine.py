@@ -82,18 +82,18 @@ def simulate(s, code):
             nonlocal idx
             w=weight()
             integer(b,4)
-            if b!=(1 if w>=1500 else 2 if w%3==0 else 3):wrong.append(idx)
+            if b!=(1 if w>=s.get('threshold',1500) else 2 if w%3==0 else 3):wrong.append(idx)
             idx+=1
             emit(box=b)
         def report(v):
             nonlocal answer
             answer=v
             emit(report=str(v)[:20])
-        pairs=[u+v for u,v in zip(a,a[1:]) if (u>1500)!=(v>1500)]
+        pairs=[u+v for u,v in zip(a,a[1:]) if (u>s.get('threshold',1500))!=(v>s.get('threshold',1500))]
         env.update(has_gift=lambda:idx<len(a),get_weight=weight,send=send,report=report,weights=lambda:a.copy())
         def result():
             if s.get('pairs'):
-                if answer!=(len(pairs),max(pairs,default=0)):return "Проверь пары, границу 1500 и формат кортежа."
+                if answer!=(len(pairs),max(pairs,default=0)):return "Проверь пары, границу веса и формат кортежа."
             elif wrong:return f"Ошибка сортировки. Индекс первой коробки: {wrong[0]}."
             elif idx<len(a):return "На ленте остались подарки."
     elif k=='road':
@@ -133,7 +133,7 @@ def simulate(s, code):
         env.update(firework=fire,wait=wait)
         def result():
             b=set(bursts)
-            if len({t for t,*_ in b})<3 or len({c for _,_,_,c,_ in b})<3 or any(x==50 or (t,100-x,y,c,r) not in b for t,x,y,c,r in b):return "Нужны зеркальные пары в каждой волне, 3 цвета и паузы между волнами."
+            if len({t for t,*_ in b})<s.get("waves",3) or len({c for _,_,_,c,_ in b})<s.get("colors",3) or any(x==50 or (t,100-x,y,c,r) not in b for t,x,y,c,r in b):return "Нужны зеркальные пары в каждой волне, нужное число цветов и паузы между волнами."
     try:
         with contextlib.redirect_stdout(Output()):
             exec(compile(code,'main.py','exec'),env)

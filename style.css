@@ -91,3 +91,39 @@ h1 em{font-size:7.1cqw;font-style:normal;letter-spacing:.025em}
 @media(max-width:740px){#badges{grid-template-columns:1fr 1fr}#town #profile,#town #townSound{font-size:11px;padding:4px}#town.map #profile{right:60px}#town:not(.map) #profile{top:3%;right:65px}#stats{padding:10px}}
 #stats .statsHead{position:sticky;top:-18px;z-index:2;background:#10223d;padding:8px 0}
 #stats td:last-child{white-space:normal}
+#town #teach{position:absolute;bottom:2%;left:2%;z-index:2}
+.school{background:#10223d;color:#dcecff;width:min(950px,95vw);max-height:92dvh;border:2px solid #6087a7;padding:18px 24px}
+.school::backdrop{background:#040916da}
+.school label{display:block;color:#a8c9dd;margin:9px 0}
+.school input:not([type=checkbox]),.school select,.school textarea{width:100%;display:block;background:#09172b;color:#eff8ff;border:1px solid #426683;padding:7px;margin:4px 0;font:inherit;box-sizing:border-box}
+.school input[type=checkbox]{margin-left:10px}
+.school #starter{font:14px/1.5 monospace}
+.deskHead,.deskActions,#brush{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.deskActions{justify-content:flex-end;margin-top:12px}
+.deskGrid{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+#params{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;align-items:center}
+#board{display:grid;gap:2px;max-width:275px;margin:10px auto}
+#board button{min-width:0;aspect-ratio:1;padding:0;background:#d6eeff;color:#123258;border:none}
+#board .treeCell{background:#206058;color:#ccfff1}
+#board .depth0{background:#718caa}
+#board .depth2{background:#91c9ef}
+#board .depth3{background:#56a5dd}
+#board .origin{box-shadow:inset 0 0 0 3px #ef823f}
+#board button:hover{outline:2px solid #ffdc80;z-index:2}
+.school .accent,#hand,#addAnswer{background:#76e2bd;color:#081d34;font-weight:bold}
+.school small{color:#acc7df}
+.school .notice,#shareNote{color:#ffcb87}
+#shareBox{max-width:595px}
+#studentForm button{display:block;margin:14px 0}
+#library>div,#workInfo{padding:10px;border-top:1px solid #435876;background:#102441}
+#library button,#workInfo button{margin:4px}
+#workNote,#objective,#task,#hint{white-space:pre-wrap;overflow-wrap:anywhere}
+#workNote{font-size:14px;color:#ffdb97}
+.lesson :is(#levels,#score,#goals,#talk),.review #hand,body:not(.review) #addAnswer{display:none}
+@media(max-width:740px){.deskGrid{grid-template-columns:1fr}#town #teach{font-size:11px;padding:4px}.school{padding:12px}}
+#builder .deskActions{position:sticky;bottom:-18px;background:#10223d;padding:10px 0;border-top:1px solid #446185}
+#desk .deskHead{position:sticky;top:-18px;z-index:3;background:#10223d;padding:6px 0}
+#deskError:not(:empty){position:sticky;bottom:40px;padding:8px;background:#432537;z-index:4}
+#library{overflow-wrap:anywhere}
+#desk #inLink{margin-bottom:8px}
+@media(max-height:820px){#board{max-width:215px}.school label{margin:4px 0}.school{font-size:14px}.school nav{padding:5px 0}}
