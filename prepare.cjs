@@ -1,0 +1,1 @@
+const fs=require('fs'); fs.mkdirSync('public/py',{recursive:true}); for(const f of ['pyodide.js','pyodide.asm.js','pyodide.asm.wasm','pyodide-lock.json','python_stdlib.zip']) fs.copyFileSync('node_modules/pyodide/'+f,'public/py/'+f)

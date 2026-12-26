@@ -1,0 +1,55 @@
+import {chromium} from 'playwright'
+import assert from 'node:assert/strict'
+const b=await chromium.launch({channel:'chrome',args:['--disable-gpu']})
+try{
+const p=await b.newPage({viewport:{width:1280,height:720}})
+p.on('pageerror',console.error)
+p.on('console',m=>{if(m.type()==='error')console.log(m.text())})
+await p.goto('http://127.0.0.1:5173/')
+const snow=`seen=set()
+def go(x,y):
+    seen.add((x,y))
+    while has_snow(): clear_snow()
+    for d,b,u,v in [(East,West,x+1,y),(North,South,x,y+1),(West,East,x-1,y),(South,North,x,y-1)]:
+        if (u,v) not in seen and can_move(d):
+            move(d)
+            go(u,v)
+            move(b)
+go(0,0)`
+const zig=`for i in range(get_size()):
+    for j in range(get_size()):
+        while has_snow():clear_snow()
+        if j+1<get_size():move(West if i%2 else East)
+    if i+1<get_size():move(North)`
+const tests=['rgb','rgbybg'].map(str=>'a='+JSON.stringify([...str].map(c=>({r:'red',g:'gold',b:'blue',y:'green'})[c]))+'\nfor i in range(get_lights_count()):light(i,a[i%len(a)])\nlight_star()')
+tests.push(zig,zig,snow,`while has_gift():
+    w=get_weight()
+    send(1 if w>=1500 else 2 if w%3==0 else 3)`,`a=weights()
+p=[x+y for x,y in zip(a,a[1:]) if (x>1500)!=(y>1500)]
+report((len(p),max(p,default=0)))`,`g=get_map()
+routes=[]
+def go(p,c):
+    if p[-1]=='F':routes.append((c,p))
+    for v,w in g[p[-1]].items():
+        if v not in p:go(p+[v],c+w)
+go(['A'],0)
+for x in min(routes)[1][1:]:travel(x)`,`def clock(t):return t//3600%24,t//60%60,t%60`,`for c in ['red','blue','gold']:
+    for x in [20,80]:firework(x,50,c,3)
+    wait(.4)`)
+await p.selectOption('#speed','9999')
+async function run(s){
+await p.locator('.cm-content').fill(s)
+await p.click('#run',{timeout:10000})
+await p.waitForFunction(()=>/✓|спасён|Лимит|Строка|Проверь|Ошибка|Traceback/.test(document.querySelector('#status').textContent),null,{timeout:10000})
+return p.innerText('#status')}
+for(let i=0;i<10;i++){
+ await p.selectOption('#levels',String(i))
+ if(i===4)await p.screenshot()
+ const t=await run(tests[i]);console.log(i,t);assert.match(t,/✓|спасён/)
+}
+await p.selectOption('#levels','2')
+assert.match(await run('bad()'),/NameError/)
+assert.match(await run('while True: pass'),/Лимит/)
+assert.match(await run(zig),/✓/)
+await p.reload();await p.waitForSelector('.cm-content');assert.match(await p.innerText('.cm-content'),/clear_snow/)
+}finally{await b.close()}
