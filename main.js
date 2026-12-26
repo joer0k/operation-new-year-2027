@@ -31,12 +31,12 @@ function reset(){
  $('log').textContent='';$('next').hidden=true;highlight(0)
 }
 function boot(){
- worker?.terminate();ready=false;busy=false;$('run').disabled=true
+ worker?.terminate();ready=false;busy=false;$('step').disabled=$('run').disabled=true
  const w=worker=new Worker('./worker.js')
  w.onerror=()=>status('Не удалось загрузить Python. Обнови страницу.')
  w.onmessage=({data})=>{
  if(w!==worker)return
- if(data==='ready'){ready=true;$('run').disabled=false;if($('status').textContent.startsWith('Загрузка'))status('Python готов · Ctrl / ⌘ + Enter');return}
+ if(data==='ready'){ready=true;$('step').disabled=$('run').disabled=false;if($('status').textContent.startsWith('Загрузка'))status('Python готов · Ctrl / ⌘ + Enter');return}
  clearTimeout(timer);busy=false
  if(data.error){status(data.error);boot();return}
  record=data;playing=!single;status(single?'Нажми «Шаг» для продолжения':'Выполнение…')

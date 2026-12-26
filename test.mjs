@@ -36,6 +36,10 @@ go(['A'],0)
 for x in min(routes)[1][1:]:travel(x)`,`def clock(t):return t//3600%24,t//60%60,t%60`,`for c in ['red','blue','gold']:
     for x in [20,80]:firework(x,50,c,3)
     wait(.4)`)
+await p.selectOption('#levels','2')
+await p.locator('.cm-content').fill('clear_snow()\nmove(East)')
+await p.click('#step');await p.waitForSelector('.lit')
+await p.click('#replay');await p.getByText(/Осталось слоёв/).waitFor()
 await p.selectOption('#speed','9999')
 async function run(s){
 await p.locator('.cm-content').fill(s)
