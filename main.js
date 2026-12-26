@@ -81,11 +81,11 @@ function advance(t){
  highlight(e.line)
  let s=state
  if(e.log){$('log').textContent+=e.log;$('log').scrollTop=1e7;return}
- s.at=t;s.ms=(e.delay?1000*e.delay:e.log||e.fire?0:280)/+$('speed').value
+ s.at=t;s.ms=(e.delay?1000*e.delay:e.fire?0:e.dig?520:e.pos?350:280)/+$('speed').value
  due=t+($('speed').value==='9999'?0:s.ms)
  s.dig=e.dig;s.hit=e.hit;s.prev=null
- if(e.pos){s.prev=s.pos;s.pos=e.pos;s.steps++}
- if(e.dig){let [x,y,d]=e.dig;s.grid[y][x]=String(d)}
+ if(e.pos){s.face=e.face;s.prev=s.pos;s.pos=e.pos;s.steps++}
+ if(e.dig){let [x,y,d]=e.dig;s.old=s.grid[y][x];s.grid[y][x]=String(d)}
  if(e.bulb)s.bulbs[e.bulb[0]]=e.bulb[1]
  if(e.star)s.star=true
  if(e.box){s.bin=e.box;s.idx++;s.boxes[e.box]++}

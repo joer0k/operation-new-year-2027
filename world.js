@@ -54,22 +54,7 @@ export function draw(l,s,t){
  r(239,110,3,32,snow);r(240,139,s.tick?3:24,3,gold);r(194,199,92,23,ink);txt(s.tick?'00:00:00':'23:59:55',240,215,16,gold)}
  person(140,257,false,true)
  }
- if(k==='snow'){
- const n=s.grid.length,z=Math.floor(252/n),x0=240-z*n/2
- s.grid.forEach((row,j)=>row.forEach((v,i)=>{
- let x=x0+i*z,y=269-(j+1)*z
- r(x-1,y-1,z+2,z+2,'#496991');r(x,y,z-1,z-1,v==='0'?'#6681a3':snow)
- for(let b=0;b<5;b++)r(x+(b*17+i*7)%(z-6),y+3+(b*13+j*3)%(z-7),5,2,v==='0'?'#587395':'#c3dff7')
- if(v==='#')pine(x+z/2,y+z-2,z/23)
- else if(+v>1)txt(v,x+z-10,y+14,12,ink)
- if(!j)txt(i,x+z/2,284)
- if(!i)txt(j,x-10,y+z/2+4)
- }))
- let q=Math.min(1,(t-s.at)/s.ms),[x,y]=s.pos
- if(s.prev){x+=(s.prev[0]-x)*(1-q);y+=(s.prev[1]-y)*(1-q)}
- person(x0+(x+.5)*z,269-(y+.5)*z+6,s.dig&&q<.8,q<.6)
- txt('ШАГИ  '+s.steps+' / '+l.limit+(s.hit?'   ПРЕГРАДА':''),240,13)
- }
+ if(k==='snow')yard(l,s,t)
  if(k==='factory'){
  r(58,70,364,182,'#172541');r(58,70,364,5,snow)
  r(62,133,355,13,'#586e86')
@@ -101,4 +86,118 @@ export function draw(l,s,t){
  if(s.fires.length)txt('С НОВЫМ 2027 ГОДОМ!',240,262,19,ink)
  }
  for(let i=0;i<75;i++)r((i*71+Math.sin(t/1600+i)*6)%480,(i*89+t/(23+i%4*10))%300,1+i%2,1+i%2,'#ffffffaa')
+}
+
+// Snow court. Dimensions are virtual pixels. The board remains fixed during a turn.
+function spruce(x,y,u){
+ r(x-2*u,y-7*u,4*u,7*u,'#553648')
+ for(let j=0;j<3;j++){
+  const h=y-(11+j*7)*u
+  for(let i=0;i<6;i++){
+   const w=(2+i*1.6)*(1-j*.12)*u,b=h+1.6*i*u
+   r(x-w,b,2*w,3*u,'#0c3045')
+   r(x-w,b,1.3*w,2*u,'#19615e')
+   r(x-w,b,2*w,u,'#709fd0')
+   r(x-w,b,w*1.07,u,'#d7f6ff')
+   if(i%2)r(x+w*.33,b,w*.3,1.6*u,'#b1d5f3')
+  }
+ }
+}
+function yard(l,s,t){
+ const n=s.grid.length,z=Math.floor(245/n),left=240-n*z/2,bottom=267
+ const q=Math.max(0,Math.min(1,(t-s.at)/s.ms)),f=q*q*(3-2*q)
+ let [x,y]=s.pos
+ if(s.prev){x+=(s.prev[0]-x)*(1-f);y+=(s.prev[1]-y)*(1-f)}
+ for(const side of [0,1]){
+  const a=side?378:0
+  r(a,212,102,88,'#accce9')
+  for(let j=0;j<3;j++)spruce(a+j*37,152+j*8,2+j*.45)
+  house(a+12,212,74,56,side+1)
+  for(let i=0;i<6;i++){
+   let k=(t/700+i)%6
+   r(a+75+Math.sin(k)*4,133-k*6,5+k,4+k,'#dddfff54')
+  }
+  for(let i=0;i<12;i++){
+   let b=a+11+i*7,h=151+Math.sin(i*.29)*7
+   r(b,h,7,1,ink);glow(b,h+2,2,[pal.red,gold,pal.green][i%3])
+  }
+  r(a,230,102,13,'#442d3a')
+  for(let i=0;i<9;i++){
+   let b=a+i*12;r(b,226,9,23,'#834e43');r(b,226,3,22,'#ac7060');r(b-1,224,11,4,snow)
+  }
+  spruce(side?460:20,291,3.8)
+  const lamp=side?398:82
+  r(lamp-3,193,6,78,ink);r(lamp-7,265,14,7,ink)
+  r(lamp-8,179,16,24,ink);glow(lamp,191,11,gold)
+  r(lamp-1,180,2,21,'#784234');r(lamp-11,177,22,4,ink);r(lamp-9,174,18,3,snow)
+  for(let j=1;j<=4;j++)r(lamp-j*6,269-j*2,j*12,j*4,'#ffcb6333')
+ }
+ r(left-15,0,z*n+30,300,'#10213b')
+ r(left-4,bottom-n*z-4,z*n+8,z*n+8,'#527597')
+ let leftSnow=0
+ s.grid.forEach((row,j)=>row.forEach((v,i)=>{
+  const a=left+i*z,b=bottom-(j+1)*z,w=z-1
+  if(v!=='#')leftSnow+=+v
+  // Offset courses of cut stone under the drift.
+  r(a,b,w,w,'#475676')
+  const h=Math.floor(w/4)
+  for(let m=0;m<4;m++)for(let g=0;g<3;g++){
+   let start=(g*2-(m%2))*h,u=Math.max(0,start),end=Math.min(start+2*h,w)
+   if(end-u>1){
+    r(a+u,b+m*h,end-u-1,h-1,(m+g+i)%3?'#7184a1':'#687894')
+    r(a+u,b+m*h,end-u-1,1,'#9babc1')
+   }
+  }
+  let cut=0
+  if(s.dig&&i===s.pos[0]&&j===s.pos[1]&&q<.63&&+s.old>0){
+   cut=Math.floor(w*Math.max(0,(q-.26)/.37));v=s.old
+  }
+  if(v!=='0'){
+   const size=w-cut,px=a+(s.face==='W'?0:cut)
+   r(px,b,size,w,'#8eb6db');r(px,b,size,w-3,v==='1'?'#d7edff':'#c3dff7')
+   r(px,b,size,2,'#f9ffff')
+   for(let d=0;d<6;d++){
+    const dx=(d*13+i*11)% (w-7),dy=5+(d*19+j*9)%(w-12)
+    if(dx+6<size)r(px+dx,b+dy,4,2,d%2?'#b0d1ee':'#f6fcff')
+   }
+   if(v==='#')spruce(a+w/2,b+w-3,w/28)
+   else if(+v>1&&size>15){r(px+size-14,b+2,12,12,'#386390');txt(v,px+size-8,b+12,11)}
+  }
+  if(!j)txt(i,a+w/2,282,10)
+  if(!i)txt(j,a-9,b+w/2+3,10)
+ }))
+ txt('ШАГИ '+s.steps+' / '+l.limit,181,14,11,gold)
+ txt(s.hit?'ПРЕГРАДА':'СНЕГ  '+leftSnow,305,14,11,s.hit?pal.red:snow)
+ const dir=s.face==='W'?-1:1,walk=s.prev&&!s.hit&&q<1
+ let X=left+(x+.5)*z,Y=bottom-(y+.5)*z+3
+ if(s.hit)X+=Math.sin(q*4*Math.PI)*3
+ const u=n===3?2:n===5?1.5:1
+ c.save();c.translate(Math.round(X),Math.round(Y));c.scale(dir*u,u)
+ r(-9,7,19,3,'#33436566')
+ const swing=s.dig?Math.sin(Math.PI*q):0
+ const bob=walk?-Math.abs(Math.round(2*Math.sin(q*2*Math.PI))):Math.round(swing*2)
+ const stride=walk?Math.round(3*Math.sin(q*Math.PI*2)):0
+ for(let foot of [-1,1]){r(foot*3-2+foot*stride,4,4,5,ink);r(foot*3-2+foot*stride,8,5,2,'#39283a')}
+ c.translate(0,bob)
+ r(-6,-5,12,11,ink);r(-5,-4,10,8,'#bc4a23');r(-4,-4,7,7,'#f68d2c');r(0,-3,1,7,gold)
+ r(-6,-12,12,8,ink);r(-5,-10,10,6,'#804442')
+ if(s.face!=='N'){
+  r(-3,-10,8,6,'#ffc399');r(-1,-9,1,2,ink);r(4,-9,1,2,ink);r(2,-7,2,1,'#db6850')
+ }
+ r(-6,-14,11,5,'#b42944');r(-4,-16,7,3,'#fa534d');r(-2,-18,3,3,snow)
+ r(-7,-12,13,2,'#fff0c7')
+ r(-6,-5,12,2,'#2fb7a8');r(-9,-4,5,2,'#0c7777');r(-12,-4+Math.round(Math.sin(t/160)),4,2,'#38d4b8')
+ r(-7,-2,3,5,'#ce5825');r(-7,1,3,3,ink)
+ const angle=s.dig?.35+2.18*Math.sin(Math.PI*q)*Math.sin((q-.34)*Math.PI):.35
+ c.save();c.translate(6,-1);c.rotate(-angle)
+ r(-1,-6,2,15,'#703f32');r(-2,-6,5,2,ink);r(-4,6,8,5,'#253356');r(-3,6,6,4,'#9baec0');r(-3,9,6,1,snow);c.restore()
+ r(4,-2,4,4,ink)
+ if(s.dig&&+s.old>0&&q>.38){
+  let a=(q-.38)/.62
+  for(let i=0;i<18;i++){
+   let dx=9+a*(5+i%6*4),dy=6-4*a*(1-a)*(10+i%5*4)
+   r(dx,dy,1+i%3,2,i%2?'#fff':'#9ec3e6')
+  }
+ }
+ c.restore()
 }

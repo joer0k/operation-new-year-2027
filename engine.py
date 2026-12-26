@@ -41,7 +41,7 @@ def simulate(s, code):
             ok=can_move(d)
             if ok: x,y=dest(d)
             steps+=1
-            emit(pos=[x,y],hit=not ok)
+            emit(pos=[x,y],hit=not ok,face=d)
             return ok
         def depth(): return int(grid[y][x])
         def clear():

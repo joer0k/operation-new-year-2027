@@ -5,7 +5,7 @@ try{
 const p=await b.newPage({viewport:{width:1280,height:720}})
 p.on('pageerror',console.error)
 p.on('console',m=>{if(m.type()==='error')console.log(m.text())})
-await p.goto('http://127.0.0.1:5173/')
+await p.goto(process.env.GAME_URL??'http://127.0.0.1:5173/')
 const snow=`seen=set()
 def go(x,y):
     seen.add((x,y))
@@ -48,7 +48,7 @@ await p.waitForFunction(()=>/✓|спасён|Лимит|Строка|Прове
 return p.innerText('#status')}
 for(let i=0;i<10;i++){
  await p.selectOption('#levels',String(i))
- if(i===4)await p.screenshot()
+ if(i===4&&process.env.SHOT)await p.locator('canvas').screenshot({path:process.env.SHOT})
  const t=await run(tests[i]);console.log(i,t);assert.match(t,/✓|спасён/)
 }
 await p.selectOption('#levels','2')
