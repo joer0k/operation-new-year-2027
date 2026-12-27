@@ -104,6 +104,11 @@ function run(step=false){
 }
 function advance(t){
  if(!record)return
+ // Let the final burst bloom before the story dialog covers the river.
+ if(playing&&ptr===record.events.length&&state.fires.length&&$('speed').value!=='9999'){
+  due=state.fires.at(-1)[4]+1550
+  if(t<due)return
+ }
  const e=record.events[ptr++]
  if(!e){
  playing=false;highlight(record.line, true)
