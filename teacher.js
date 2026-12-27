@@ -1,5 +1,5 @@
 import {teacherURL,onlineTask,leave,connect,sync} from './live'
-import {levels} from './levels'
+import {levels,legacyRoads} from './levels'
 const $=id=>document.getElementById(id)
 const base=()=>location.origin+location.pathname
 const names=['snow','tree','factory','pairs','road','clock','fire']
@@ -43,7 +43,7 @@ function build(d){
  text=l.task.split(' Две партии.')[0].replace('1500',l.threshold)
  }else if(i===4){
  check(Array.isArray(d.costs)&&d.costs.length===8)
- l.roads=l.roads.map(([a,b],j)=>[a,b,num(d.costs[j],1,99)]);l.fuel=num(d.fuel,1,999)
+ l.k='road';l.roads=legacyRoads.map(([a,b],j)=>[a,b,num(d.costs[j],1,99)]);l.fuel=num(d.fuel,1,999)
  const dist={A:0}
  for(let j=0;j<6;j++)for(const [a,b,c] of l.roads){dist[b]=Math.min(dist[b]??Infinity,dist[a]+c||Infinity);dist[a]=Math.min(dist[a]??Infinity,dist[b]+c||Infinity)}
  check(l.fuel>=dist.F,'Для кратчайшего пути нужно хотя бы '+dist.F+' топлива.')
@@ -100,7 +100,7 @@ const defaults={
  snow:[['limit','Лимит шагов',24],['home','Вернуться к старту',false]],
  tree:[['rows','Ярусы по 6 ламп',3],['seq','Цвета узора', 'red gold blue']],
  factory:[['threshold','Порог веса, г',1500],['weights','Веса по порядку, г','1500 420 125 3000 999 1300']],
- road:[['fuel','Топливо',11],...levels[7].roads.map(([a,b,c],i)=>['edge'+i,a+' — '+b,c])],
+ road:[['fuel','Топливо',11],...legacyRoads.map(([a,b,c],i)=>['edge'+i,a+' — '+b,c])],
  clock:[['t','Дополнительная проверка, секунд',86401]],
  fire:[['waves','Минимум волн',4],['colors','Минимум цветов',3]]
 }

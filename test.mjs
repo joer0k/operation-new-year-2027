@@ -71,14 +71,7 @@ tests.push(zig,zig,snow,`while has_gift():
     w=get_weight()
     send(1 if w>=1500 else 2 if w%3==0 else 3)`,`a=weights()
 p=[x+y for x,y in zip(a,a[1:]) if (x>1500)!=(y>1500)]
-report((len(p),max(p,default=0)))`,`g=get_map()
-routes=[]
-def go(p,c):
-    if p[-1]=='F':routes.append((c,p))
-    for v,w in g[p[-1]].items():
-        if v not in p:go(p+[v],c+w)
-go(['A'],0)
-for x in min(routes)[1][1:]:travel(x)`,`def clock(t):return t//3600%24,t//60%60,t%60`,`for i,c in enumerate(['red','blue','gold','green','red']):
+report((len(p),max(p,default=0)))`,`ac,ce,ef=7,4,8\nreport(ac+ce+ef,6,1)`,`def clock(t):return t//3600%24,t//60%60,t%60`,`for i,c in enumerate(['red','blue','gold','green','red']):
     for x in [20,80]:firework(x,50,c,i+1)
     wait(.4)`)
 await p.click('#vertical')

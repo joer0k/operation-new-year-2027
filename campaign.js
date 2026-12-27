@@ -6,6 +6,8 @@ export const gameStorage=campaign?new Proxy({},{
  get:(_,key)=>localStorage.getItem(prefix+key)??undefined,
  set:(_,key,value)=>{localStorage.setItem(prefix+key,value);return true}
 }):localStorage
+// Keep drafts for the previous routing puzzle separate from the new campaign task.
+export const draftKey=i=>i===7?'nyDeliveryTable':'nyCode'+i
 const endpoint='https://severograd-class.ryabokon-niki08.workers.dev/'
 let on=false,name='',key='',scene='Меню',last=null,active=null,clock=0,awards=0
 let sending=false,timer,epoch=0
@@ -24,7 +26,7 @@ function summary(){
 }
 function snapshot(i){
  const r=JSON.parse(gameStorage.nyStats)[i]
- return {...stats[i],runs:r.runs,wins:r.wins,code:gameStorage['nyCode'+i]??levels[i].code}
+ return {...stats[i],runs:r.runs,wins:r.wins,code:gameStorage[draftKey(i)]??levels[i].code}
 }
 function schedule(i,urgent=false,grade=0){
  if(!on)return

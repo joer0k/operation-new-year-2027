@@ -96,6 +96,24 @@ def simulate(s, code):
                 if answer!=(len(pairs),max(pairs,default=0)):return "Проверь пары, границу веса и формат кортежа."
             elif wrong:return f"Ошибка сортировки. Индекс первой коробки: {wrong[0]}."
             elif idx<len(a):return "На ленте остались подарки."
+    elif k=='delivery':
+        distances={frozenset((u,v)):d for u,v,d in s['roads']}
+        path='ACEF'
+        total=sum(distances[frozenset(pair)] for pair in zip(path,path[1:]))
+        answers=[]
+        def report(length,c=None,e=None):
+            check(not answers,"Вызови report один раз.")
+            check(type(length)==int,"Длина маршрута должна быть целым числом.")
+            answers.append((length,c,e))
+        env['report']=report
+        def result():
+            if not answers:return "Вызови report с общей длиной маршрута."
+            length,c,e=answers[0]
+            if length!=total:return "Проверь три дороги по порядку: A → C, C → E и E → F. Складывай километры внутри таблицы."
+            correct_c=type(c)==int and c==s['order'].index('C')+1
+            correct_e=type(e)==int and e==s['order'].index('E')+1
+            for city in path[1:]:
+                emit(city=city,correctC=correct_c,correctE=correct_e,distance=total)
     elif k=='road':
         city='A'
         fuel=s['fuel']

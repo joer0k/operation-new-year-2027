@@ -1,4 +1,4 @@
-import {gameStorage,campaign,visit,initCampaign,report} from './campaign'
+import {gameStorage,campaign,draftKey,visit,initCampaign,report} from './campaign'
 import {teacher,custom,loadLesson,clearLesson,changeCode,track} from './teacher'
 import {attempt,award,display,extra} from './progress'
 import {locationSound,quiet,actionSound,cue} from './sound'
@@ -79,14 +79,14 @@ function choose(i,assignment,source){
  clearLesson();index=i;menu();visit(i,(i+1)+'. '+levels[i].title)
  gameStorage.nyLast=i;if(!campaign)history.replaceState(null,'','#'+(i+1))
  }
- l=assignment??levels[i];locationSound(l.k);record=null
+ l=assignment??levels[i];locationSound(l.k==='delivery'?'road':l.k);record=null
  $('city').textContent=assignment?'СЕВЕРОГРАД   /   ЗАДАНИЕ ПРЕПОДАВАТЕЛЯ':'СЕВЕРОГРАД   /   МИССИЯ '+(i+1)
  document.querySelector('article h2').textContent=l.title
  for(const a of ['task','hint'])$(a).textContent=l[a]
  $('docs').textContent=docs[l.k];$('help').hidden=!l.hint;$('help').open=false
  editor?.destroy()
- editor=new EditorView({parent:$('editor'),doc:source??gameStorage['nyCode'+i]??l.code,extensions:[basicSetup,python(),oneDark,lines,keymap.of([indentWithTab]),EditorView.updateListener.of(u=>{
- if(u.docChanged){if(busy||playing)stop();if(assignment)changeCode(u.state.doc.toString());else {gameStorage['nyCode'+i]=u.state.doc.toString();report('Редактирует код')};record=null;$('next').hidden=true;status('Изменения сохранены')}
+ editor=new EditorView({parent:$('editor'),doc:source??gameStorage[draftKey(i)]??l.code,extensions:[basicSetup,python(),oneDark,lines,keymap.of([indentWithTab]),EditorView.updateListener.of(u=>{
+ if(u.docChanged){if(busy||playing)stop();if(assignment)changeCode(u.state.doc.toString());else {gameStorage[draftKey(i)]=u.state.doc.toString();report('Редактирует код')};record=null;$('next').hidden=true;status('Изменения сохранены')}
  })]})
  reset();status(ready?'Python готов':'Загрузка Python…')
 }

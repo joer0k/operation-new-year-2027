@@ -10,7 +10,7 @@ const backdrop=document.createElement('canvas')
 backdrop.width=c.canvas.width=960
 backdrop.height=c.canvas.height=600
 c.scale(2,2)
-const tiles={tree:[0,0],snow:[1,0],factory:[0,1],road:[1,1],clock:[0,2],fire:[1,2]}
+const tiles={delivery:[1,1],tree:[0,0],snow:[1,0],factory:[0,1],road:[1,1],clock:[0,2],fire:[1,2]}
 let cached
 function background(k){
  if(!art.naturalWidth){r(0,0,480,300,ink);return}
@@ -55,6 +55,7 @@ export function draw(l,s,t){
  if(k==='clock')tower(s,t)
  if(k==='factory')return workshop(l,s,t)
  if(k==='road')route(l,s,t)
+ if(k==='delivery')return delivery(l,s,t)
  if(k==='fire')river(s,t)
  for(let i=0;i<75;i++)r((i*71+Math.sin(t/1600+i)*6)%480,(i*89+t/(23+i%4*10))%300,1+i%2,1+i%2,'#ffffffaa')
 }
@@ -303,6 +304,41 @@ function route(l,s,t){
  disc(x,y-4,11,s.visited?.has(a)?gold:snow);disc(x,y-4,10,ink);txt(a,x,y+1,14,snow)
  if(s.visited?.has(a))glow(x+16,y-20,5,gold)
  }
+ sleigh(s,t,pts)
+ plate(167,269,146,28);txt('ТОПЛИВО  '+s.fuel,240,288,14,gold)
+}
+function delivery(l,s,t){
+ const nodes={A:[47,168],B:[113,107],C:[119,220],D:[48,65],E:[202,146],F:[206,239]}
+ for(const [a,b] of l.roads){
+ const [x,y]=nodes[a],[u,v]=nodes[b]
+ c.beginPath();c.moveTo(x,y);c.lineTo(u,v)
+ for(const [width,col] of [[10,snow],[7,ink],[3,s.visited?.has(a)&&s.visited.has(b)?gold:'#6676a0']]){
+ c.lineWidth=width;c.strokeStyle=col;c.stroke()
+ }
+ }
+ for(const [name,[x,y]] of Object.entries(nodes)){
+ chalet(x,y,name)
+ disc(x,y,13,s.visited?.has(name)?gold:snow);disc(x,y,11,ink)
+ txt(name,x,y+5,16,snow)
+ }
+ sleigh(s,t,nodes)
+ plate(25,267,166,28);txt('A → C → E → F',108,286,16,gold)
+ plate(247,32,223,236)
+ txt('РАССТОЯНИЯ · КМ',359,54,13,gold)
+ const order=l.order
+ for(let i=0;i<7;i++)for(let j=0;j<7;j++){
+ const x=257+j*29,y=63+i*28
+ const header=!i||!j
+ r(x,y,28,27,header?'#40567d':i===j?'#101b34':'#e0edff')
+ if(header){
+ if(i+j)txt(i+j,x+14,y+19,15,gold)
+ }else{
+ const entry=l.roads.find(([a,b])=>(order[i-1]===a&&order[j-1]===b)||(order[i-1]===b&&order[j-1]===a))
+ if(entry)txt(entry[2],x+14,y+19,16,ink)
+ }
+ }
+}
+function sleigh(s,t,pts){
  let [u,v]=pts[s.from||s.city],[a,b]=pts[s.city],q=Math.min(1,Math.max(0,(t-s.at)/s.ms))
  for(let i=0;i<14&&s.from;i++){
  let f=q-i*.018
@@ -316,7 +352,6 @@ function route(l,s,t){
  r(-14,4,30,2,gold);r(15,1,3,4,gold);r(-12,-7,25,10,'#b82448');r(-15,-11,5,11,'#ed4e54')
  gift(-6,-4,5,1);gift(4,-4,4,2);c.restore()
  if(s.city==='F'&&q===1)gift(a+26,b+9,9,0)
- plate(167,269,146,28);txt('ТОПЛИВО  '+s.fuel,240,288,14,gold)
 }
 function river(s,t){
  for(let i=0;i<95;i++){
