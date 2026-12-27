@@ -127,3 +127,11 @@ h1 em{font-size:7.1cqw;font-style:normal;letter-spacing:.025em}
 #library{overflow-wrap:anywhere}
 #desk #inLink{margin-bottom:8px}
 @media(max-height:820px){#board{max-width:215px}.school label{margin:4px 0}.school{font-size:14px}.school nav{padding:5px 0}}
+#livePanel{background:#122f40;padding:10px;border-left:3px solid #78e1be;font-size:14px}
+#livePanel small{display:block;color:#d9ecf6}
+#joinLive,.online{background:#83dfc1;color:#10243b;font-weight:bold}
+.online,#liveName{padding:7px 10px;font-size:14px;text-decoration:none}
+#liveState{color:#8ce4c7}
+#liveStop{border-color:#edb585}
+#liveName{background:#0b1c32;border:1px solid #477595;color:white;max-width:180px}
+#livePanel button[hidden]{display:none}

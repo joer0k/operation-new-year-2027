@@ -174,8 +174,9 @@ window.onkeydown=e=>{
 const cabinet=teacher((level,code)=>choose(index,level,code))
 function route(){
  const id=Number(location.hash.slice(1))-1
- if(/^#(answer|task)=/.test(location.hash)){
+ if(/^#(answer|task|live)=/.test(location.hash)){
  if(editor)stop()
+ clearLesson()
  if(!l){const h=location.hash;town(false);history.replaceState(null,'',h)}
  return loadLesson(location.hash)
  }

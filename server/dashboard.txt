@@ -1,0 +1,105 @@
+const $=id=>document.getElementById(id)
+let token=sessionStorage.owner||'',lessons=[],rows=[],active='',selected='',mode='draft',version=0
+let task=''
+const hash=location.hash
+if(hash.startsWith('#create=')){
+ const parts=hash.slice(8).split('.')
+ if(parts.length===2&&/^[\w-]+$/.test(parts[0])){
+ task='#task='+parts[0]
+ $('title').value=decodeURIComponent(parts[1])
+ $('createPanel').hidden=false
+ }}
+const call=async(path,data={})=>{
+ const r=await fetch('/'+path,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(10000)})
+ if(!r.ok){
+ if(r.status===401){sessionStorage.removeItem('owner');$('login').hidden=false;$('app').hidden=true;token=''}
+ throw Error(r.status===401?'Проверь ключ преподавателя.':'Не удалось обновить данные. Проверь подключение и срок урока.')}
+ return r.json()
+}
+const wrap=fn=>async()=>{try{$('error').textContent='';await fn()}catch(e){$('error').textContent=e.message}}
+function button(txt,fn){
+ const b=document.createElement('button');b.textContent=txt;b.onclick=fn;return b
+}
+function show(){
+ $('students').replaceChildren()
+ if(!rows.length)$('students').textContent='Ожидаем подключения…'
+ for(const r of rows){
+ const b=button(r.name+(r.solved?'  ✓':''),()=>{selected=r.student;mode='draft';show()})
+ if(selected===r.student)b.className='active'
+ $('students').append(b)
+ }
+ const r=rows.find(v=>v.student===selected)
+ $('readout').hidden=!r
+ if(!r){$('code').textContent='';return}
+ $('who').textContent=r.name
+ $('solved').disabled=!r.solved
+ for(const m of ['solved','draft'])$(m).classList.toggle('active',mode===m)
+ const d=JSON.parse(r[mode]||r.draft)
+ $('stamp').textContent='Последняя передача: '+new Date(r.updated).toLocaleString('ru')
+ $('summary').textContent='Запуски: '+d.runs+'   ·   Успехи: '+d.wins+'   ·   Действия: '+d.actions+(d.steps||d.digs?'   ·   Шаги: '+d.steps+'   ·   Столкновения: '+d.hits+'   ·   Взмахи: '+d.digs:'')+'\n'+d.status
+ if($('code').textContent!==d.code)$('code').textContent=d.code
+}
+async function read(){
+ const id=active,v=++version
+ if(!id)return
+ const data=await call('read',{id})
+ if(v!==version||active!==id)return
+ const changed=JSON.stringify(rows)!==JSON.stringify(data.rows)
+ rows=data.rows
+ if(!rows.some(r=>r.student===selected)){selected=rows[0]?.student||'';mode='draft'}
+ $('note').textContent=rows.length+' уч. · '+(data.closed?'Приём закрыт':'Обновлено '+new Date().toLocaleTimeString('ru'))
+ $('closeRoom').textContent=data.closed?'Открыть приём':'Закрыть приём'
+ $('closeRoom').onclick=wrap(async()=>{await call('close',{id,closed:!data.closed});await read()})
+ $('error').textContent=''
+ if(changed)show()
+}
+async function choose(id){
+ active=id;selected='';rows=[];show()
+ $('room').hidden=!id
+ if(!id)return
+ $('lessons').value=id
+ $('link').value='https://joer0k.github.io/severograd-2027/#live='+id
+ $('expiry').textContent='Доступ до '+new Date(lessons.find(r=>r.id===id).expires).toLocaleString('ru')+'. Закрытие приёма останавливает передачу для всей группы.'
+ await read()
+}
+async function list(id){
+ lessons=await call('list')
+ sessionStorage.owner=token
+ $('login').hidden=true;$('app').hidden=false;$('logout').hidden=false;$('key').value=''
+ $('empty').hidden=!!lessons.length||!!task
+ $('lessons').hidden=!lessons.length
+ $('lessons').replaceChildren(...lessons.map(l=>new Option(l.title+' · '+new Date(l.created).toLocaleString('ru'),l.id)))
+ await choose(lessons.find(l=>l.id===id)?.id||lessons[0]?.id)
+}
+$('enter').onclick=wrap(async()=>{token=$('key').value.trim();await list()})
+$('key').onkeydown=e=>{if(e.key==='Enter')$('enter').click()}
+$('logout').onclick=()=>{sessionStorage.removeItem('owner');location.replace('/');location.reload()}
+$('create').onclick=wrap(async()=>{
+ $('create').disabled=true
+ try{
+ const {id}=await call('create',{title:$('title').value,task})
+ history.replaceState(null,'','/');$('createPanel').hidden=true;task=''
+ await list(id)
+ }finally{$('create').disabled=false}
+})
+$('copy').onclick=wrap(async()=>{
+ $('link').select();await navigator.clipboard.writeText($('link').value)
+ $('copy').textContent='Скопировано';setTimeout(()=>$('copy').textContent='Копировать ссылку',1800)
+})
+$('refresh').onclick=wrap(()=>list(active))
+$('lessons').onchange=wrap(()=>choose($('lessons').value))
+$('remove').onclick=wrap(async()=>{
+ if(!confirm('Удалить задание и все его работы с сервера?'))return
+ await call('delete',{id:active});await list()
+})
+for(const m of ['solved','draft'])$(m).onclick=()=>{mode=m;show()}
+$('save').onclick=()=>{
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('code').textContent],{type:'text/plain'}));a.download='solution.py';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+if(token)wrap(()=>list())()
+let polling=false
+setInterval(async()=>{
+ if(token&&active&&!document.hidden&&!polling){
+ polling=true;await wrap(read)();polling=false
+ }
+},2000)

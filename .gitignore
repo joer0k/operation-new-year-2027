@@ -2,3 +2,7 @@ node_modules/
 dist/
 public/py/
 .DS_Store
+.wrangler/
+.dev.vars*
+.env*
+server/private/

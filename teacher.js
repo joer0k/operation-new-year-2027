@@ -1,3 +1,4 @@
+import {teacherURL,onlineTask,leave,connect,sync} from './live'
 import {levels} from './levels'
 const $=id=>document.getElementById(id)
 const base=()=>location.origin+location.pathname
@@ -185,7 +186,7 @@ function tab(name){
  title.textContent=(p.answer?p.answer.name+' · ':'')+p.task.title
  const info=document.createElement('p');info.textContent=date+(p.answer?' · '+summary(p.answer):'')
  row.append(title,info,button('Открыть',guard(()=>go(p))),button('Ссылка / файл',guard(()=>share(p))))
- if(!p.answer)row.append(button('Изменить копию',()=>{tab('create');$('template').value=p.task.type;fields(p.task)}))
+ if(!p.answer)row.append(button('Провести онлайн ↗',guard(()=>online(p))),button('Изменить копию',()=>{tab('create');$('template').value=p.task.type;fields(p.task)}))
  row.append(button('Удалить',()=>{if(confirm('Удалить запись из этого браузера?')){list.splice(i,1);localStorage['nyDesk'+name]=JSON.stringify(list);tab(name)}}))
  $('library').append(row)
  })
@@ -194,6 +195,11 @@ function tab(name){
 function desk(name){
  if(!$('desk').open)$('desk').showModal()
  tab(name)
+}
+async function online(p){
+ const url=teacherURL(await encode(p),p.task.title)
+ const a=document.createElement('a');a.target='_blank';a.rel='noopener noreferrer';a.href=url
+ a.click()
 }
 async function go(p){
  const hash=await encode(validate(p))
@@ -212,11 +218,13 @@ async function share(p){
 }
 let current=null
 export function clearLesson(){
- current=null;document.body.classList.remove('lesson','review')
+ leave();current=null;document.body.classList.remove('lesson','review')
  $('workInfo').hidden=true;$('help').hidden=false
 }
 export function loadLesson(hash){
- return decode(hash).then(p=>{
+ const id=hash.startsWith('#live=')?hash.slice(6):null
+ return (id?onlineTask(id).then(decode):decode(hash)).then(p=>{
+ if(location.hash!==hash)return
  clearLesson()
  const answer=p.answer,task=p.task
  const original=build(task)
@@ -230,11 +238,12 @@ export function loadLesson(hash){
  if(state?.status==='В процессе')state.status='Прервано'
  $('workNote').textContent=answer?'Ответ · '+answer.name+' · '+summary(answer)+'\nСтатистика указана учеником. Проверь код перед запуском. Изменения в редакторе не меняют оригинал.':summary(state)
  openGame(original,answer?.code??state.code)
+ if(id&&state)connect(id,state)
  }).catch(e=>{desk('answers');$('deskError').textContent='Не удалось открыть ссылку. '+e.message.slice(0,120)})
 }
 export function custom(){return !!current}
 export function changeCode(code){
- if(current?.state){const {state,save}=current;state.code=code;state.status='Код изменён, запусти снова';state.actions=state.steps=state.hits=state.digs=0;save();$('workNote').textContent=summary(state)}
+ if(current?.state){const {state,save}=current;state.code=code;state.status='Код изменён, запусти снова';state.actions=state.steps=state.hits=state.digs=0;save();sync();$('workNote').textContent=summary(state)}
 }
 export function track(status,events=[],start=false){
  if(!current?.state)return
@@ -244,7 +253,7 @@ export function track(status,events=[],start=false){
  state.status=status.slice(0,340)
  state.actions=events.filter(e=>!e.log&&!e.delay).length
  state.steps=events.filter(e=>e.pos).length;state.hits=events.filter(e=>e.hit).length;state.digs=events.filter(e=>e.dig).length
- save();$('workNote').textContent=summary(state)
+ save();sync(status==='Выполнено');$('workNote').textContent=summary(state)
 }
 export function teacher(open){
  openGame=open
@@ -256,6 +265,7 @@ export function teacher(open){
  $('teach').onclick=()=>desk('create')
  $('workDesk').onclick=()=>desk(current?.p.answer?'answers':'saved')
  $('leave').onclick=()=>$('desk').close()
+ $('startOnline').onclick=guard(async()=>{const p=draft();storeItem(p);await online(p)})
  $('tryTask').onclick=guard(()=>go(draft()))
  $('makeTask').onclick=guard(async()=>{const p=draft();storeItem(p);await share(p)})
  $('cancelShare').onclick=()=>$('shareBox').close()
