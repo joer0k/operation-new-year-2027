@@ -307,36 +307,37 @@ function route(l,s,t){
  sleigh(s,t,pts)
  plate(167,269,146,28);txt('ТОПЛИВО  '+s.fuel,240,288,14,gold)
 }
+// Fill the two banks in delivery order, leaving the last plot for a fir.
 function delivery(l,s,t){
- const nodes={A:[47,168],B:[113,107],C:[119,220],D:[48,65],E:[202,146],F:[206,239]}
- for(const [a,b] of l.roads){
- const [x,y]=nodes[a],[u,v]=nodes[b]
- c.beginPath();c.moveTo(x,y);c.lineTo(u,v)
- for(const [width,col] of [[10,snow],[7,ink],[3,s.visited?.has(a)&&s.visited.has(b)?gold:'#6676a0']]){
- c.lineWidth=width;c.strokeStyle=col;c.stroke()
+ const list=s.addresses,n=list.length,last=s.invalid||list.at(-1)
+ const q=Math.min(1,(t-s.at)/s.ms)
+ plate(24,7,432,36)
+ txt('ДОСТАВЛЕНО  '+n,108,30,13,pal.green)
+ txt(last?'№ '+last+'  →  '+last.toString(3)+'₃':'ДОМА  '+l.low+' – '+l.high,318,30,15,s.invalid?pal.red:gold)
+ for(let i=0;i<70;i++){
+ const j=i%10,x=36+j*42+(j>=5?30:0),y=63+Math.floor(i/10)*32
+ if(i===69){spruce(x,y+9,1.15);continue}
+ const lit=i<n,active=i===n-1&&!s.invalid
+ c.save();c.translate(x,y)
+ if(active)c.translate(0,-3*Math.sin(q*Math.PI))
+ c.scale(.67,.47)
+ chalet(0,0,'ABCDEF'[i%6])
+ if(!lit){
+  c.fillStyle='#192659bd';c.beginPath();c.moveTo(-23,11);c.lineTo(-23,-14);c.lineTo(0,-38);c.lineTo(23,-14);c.lineTo(23,11);c.fill()
+ }
+ c.restore()
+ if(lit){
+ halo(x,y-4,active?19+7*(1-q):10,'#ffc554')
+ r(x-13,y+4,26,12,active?gold:ink)
+ txt(list[i],x,y+14,11,active?ink:snow)
+ if(active)gift(x+12,y+4-18*(1-q),5,i)
  }
  }
- for(const [name,[x,y]] of Object.entries(nodes)){
- chalet(x,y,name)
- disc(x,y,13,s.visited?.has(name)?gold:snow);disc(x,y,11,ink)
- txt(name,x,y+5,16,snow)
- }
- sleigh(s,t,nodes)
- plate(25,267,166,28);txt('A → C → E → F',108,286,16,gold)
- plate(247,32,223,236)
- txt('РАССТОЯНИЯ · КМ',359,54,13,gold)
- const order=l.order
- for(let i=0;i<7;i++)for(let j=0;j<7;j++){
- const x=257+j*29,y=63+i*28
- const header=!i||!j
- r(x,y,28,27,header?'#40567d':i===j?'#101b34':'#e0edff')
- if(header){
- if(i+j)txt(i+j,x+14,y+19,15,gold)
- }else{
- const entry=l.roads.find(([a,b])=>(order[i-1]===a&&order[j-1]===b)||(order[i-1]===b&&order[j-1]===a))
- if(entry)txt(entry[2],x+14,y+19,16,ink)
- }
- }
+ plate(99,273,282,26)
+ if(last){
+ const ternary=last.toString(3)
+ txt('ДВОЕК   '+(ternary.split('2').length-1)+' / '+l.twos,240,291,14,s.invalid?pal.red:pal.green)
+ }else txt('НАЙДИ ДОМА С 4 ДВОЙКАМИ',240,291,12,gold)
 }
 function sleigh(s,t,pts){
  let [u,v]=pts[s.from||s.city],[a,b]=pts[s.city],q=Math.min(1,Math.max(0,(t-s.at)/s.ms))

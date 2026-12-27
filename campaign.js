@@ -7,7 +7,7 @@ export const gameStorage=campaign?new Proxy({},{
  set:(_,key,value)=>{localStorage.setItem(prefix+key,value);return true}
 }):localStorage
 // Keep drafts for the previous routing puzzle separate from the new campaign task.
-export const draftKey=i=>i===7?'nyDeliveryTable':'nyCode'+i
+export const draftKey=i=>i===7?'nyTernaryAddresses':'nyCode'+i
 const endpoint='https://severograd-class.ryabokon-niki08.workers.dev/'
 let on=false,name='',key='',scene='Меню',last=null,active=null,clock=0,awards=0
 let sending=false,timer,epoch=0

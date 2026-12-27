@@ -34,7 +34,7 @@ function menu(){
 function reset(){
  quiet()
  playing=false;ptr=0;due=0
- state={grid:l.grid?.map(r=>[...r]),pos:[0,0],steps:0,ms:1,at:0,bulbs:[],idx:0,boxes:[0,0,0,0],city:'A',fuel:l.fuel,fires:[],lights:JSON.parse(gameStorage.nyLights||"[]")}
+ state={addresses:[],grid:l.grid?.map(r=>[...r]),pos:[0,0],steps:0,ms:1,at:0,bulbs:[],idx:0,boxes:[0,0,0,0],city:'A',fuel:l.fuel,fires:[],lights:JSON.parse(gameStorage.nyLights||"[]")}
  $('log').textContent='';$('next').hidden=true;highlight(0)
 }
 function boot(){
@@ -135,7 +135,7 @@ function advance(t){
  highlight(e.line)
  let s=state
  if(e.log){$('log').textContent+=e.log;$('log').scrollTop=1e7;return}
- s.at=t;s.ms=(e.delay?1000*e.delay:e.fire?0:e.dig?520:e.pos?350:e.tick?2400:e.city?950:e.box?570:e.report?1800:280)/+$('speed').value
+ s.at=t;s.ms=(e.delay?1000*e.delay:e.fire?0:e.dig?520:e.pos?350:e.tick?2400:e.address?145:e.city?950:e.box?570:e.report?1800:280)/+$('speed').value
  due=t+($('speed').value==='9999'?0:s.ms)
  s.dig=e.dig;s.hit=e.hit;s.prev=null
  if(e.pos){s.face=e.face;s.prev=s.pos;s.pos=e.pos;s.steps++}
@@ -144,6 +144,10 @@ function advance(t){
  if(e.report)s.report=e.report
  if(e.star){s.star=true;s.starTime=t}
  if(e.box){s.bin=e.box;s.idx++;s.boxes[e.box]++}
+ if(e.address){
+  if(e.invalid)s.invalid=e.address
+  else s.addresses.push(e.address)
+ }
  if(e.city){(s.visited??=new Set(["A"])).add(e.city);s.from=s.city;s.city=e.city;s.fuel=e.fuel}
  if(e.tick)s.tick=true
  if(e.fire){s.fires=s.fires.filter(f=>t-f[4]<2300).slice(-79);s.fires.push([...e.fire,t])}

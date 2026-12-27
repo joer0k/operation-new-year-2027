@@ -97,23 +97,27 @@ def simulate(s, code):
             elif wrong:return f"Ошибка сортировки. Индекс первой коробки: {wrong[0]}."
             elif idx<len(a):return "На ленте остались подарки."
     elif k=='delivery':
-        distances={frozenset((u,v)):d for u,v,d in s['roads']}
-        path='ACEF'
-        total=sum(distances[frozenset(pair)] for pair in zip(path,path[1:]))
-        answers=[]
-        def report(length,c=None,e=None):
-            check(not answers,"Вызови report один раз.")
-            check(type(length)==int,"Длина маршрута должна быть целым числом.")
-            answers.append((length,c,e))
-        env['report']=report
+        low,high,need=s['low'],s['high'],s['twos']
+        def digits(n):
+            result=''
+            while n:
+                n,d=divmod(n,3)
+                result=str(d)+result
+            return result
+        remaining={n for n in range(low,high+1) if digits(n).count('2')==need}
+        def deliver(n):
+            check(type(n)==int and low<=n<=high,f"Нужен целый номер дома от {low} до {high}.")
+            code=digits(n)
+            count=code.count('2')
+            if count!=need:
+                emit(address=n,invalid=True)
+                raise ValueError(f"Дом {n}: в записи {code} по основанию 3 двоек {count}, нужно {need}.")
+            check(n in remaining,f"В дом {n} подарок уже доставлен.")
+            remaining.remove(n)
+            emit(address=n)
+        env.update(deliver=deliver,get_bounds=lambda:(low,high),get_target=lambda:need)
         def result():
-            if not answers:return "Вызови report с общей длиной маршрута."
-            length,c,e=answers[0]
-            if length!=total:return "Проверь три дороги по порядку: A → C, C → E и E → F. Складывай километры внутри таблицы."
-            correct_c=type(c)==int and c==s['order'].index('C')+1
-            correct_e=type(e)==int and e==s['order'].index('E')+1
-            for city in path[1:]:
-                emit(city=city,correctC=correct_c,correctE=correct_e,distance=total)
+            if remaining:return f"Проверь перебор: пропущено домов — {len(remaining)}. Включи обе границы."
     elif k=='road':
         city='A'
         fuel=s['fuel']

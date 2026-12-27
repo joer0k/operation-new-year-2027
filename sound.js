@@ -150,5 +150,5 @@ export function actionSound(e,speed){
  last=ctx.currentTime
  if(e.fire)cue('fire')
  else if(e.bulb)cue('lamp',e.bulb[0])
- else cue(e.star?'star':e.pos?e.hit?'hit':'step':e.dig?'dig':e.box?'box':e.report?'scan':e.city?'sleigh':e.tick?'clock':'')
+ else cue(e.star?'star':e.pos?e.hit?'hit':'step':e.dig?'dig':e.box?'box':e.report?'scan':e.address?(e.invalid?'hit':e.address%5===0?'sleigh':''):e.city?'sleigh':e.tick?'clock':'')
 }
