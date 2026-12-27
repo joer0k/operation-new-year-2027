@@ -1,6 +1,30 @@
 const $=id=>document.getElementById(id)
 let token=sessionStorage.owner||'',lessons=[],rows=[],active='',selected='',mode='draft',version=0
-let task=''
+let task='',detail=null,pinned=null
+const titles=['Лента огней','Бегущая волна','Первый двор','Смена караула','Еловый сквер','Три отправления','Контрольная сумма','Последний рейс','Часовая башня','Полночь']
+const total=(s,k)=>s.stats.reduce((a,m)=>a+m[k],0)
+const duration=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0')
+function selectMission(m){
+ pinned=m;mode='draft';detail=null;show();wrap(read)()
+}
+$('follow').onclick=()=>selectMission(null)
+function overview(meta){
+ const count=meta.stats.filter(r=>r.stars).length
+ const m=pinned??meta.last
+ $('totals').textContent='Сейчас: '+meta.scene+' · '+count+'/10 миссий · ★ '+total(meta,'stars')+'/30 · Награды '+meta.awards+'/9 · Запуски '+total(meta,'runs')+' · Успехи '+total(meta,'wins')+' · Ошибки '+total(meta,'errors')+' · Подсказки '+total(meta,'hints')+' · '+duration(total(meta,'seconds'))
+ $('focus').textContent=m==null?'Уровень ещё не выбран':(pinned==null?'Авто · ':'Закреплено · ')+(m+1)+'. '+titles[m]
+ $('follow').classList.toggle('active',pinned==null)
+ $('missions').replaceChildren(...meta.stats.map((r,i)=>{
+ const tr=document.createElement('tr')
+ tr.classList.toggle('marked',i===m)
+ const title=document.createElement('td')
+ title.append(button((i+1)+'. '+titles[i],()=>selectMission(i)));tr.append(title)
+ for(const value of ['★'.repeat(r.stars)+'☆'.repeat(3-r.stars),r.runs,r.wins,r.errors,r.hints,duration(r.seconds)]){
+ const td=document.createElement('td');td.textContent=value;tr.append(td)}
+ return tr
+ }))
+ $('metric').textContent=meta.stats[m]?.metric?'Рекорд · '+meta.stats[m].metric:''
+}
 const hash=location.hash
 if(hash.startsWith('#create=')){
  const parts=hash.slice(8).split('.')
@@ -24,7 +48,8 @@ function show(){
  $('students').replaceChildren()
  if(!rows.length)$('students').textContent='Ожидаем подключения…'
  for(const r of rows){
- const b=button(r.name+(r.solved?'  ✓':''),()=>{selected=r.student;mode='draft';show()})
+ const info=JSON.parse(r.draft)
+ const b=button(r.name+(info.stats?' · ★ '+total(info,'stars')+' · '+info.scene:r.solved?'  ✓':''),()=>{selected=r.student;selectMission(null)})
  if(selected===r.student)b.className='active'
  $('students').append(b)
  }
@@ -32,19 +57,28 @@ function show(){
  $('readout').hidden=!r
  if(!r){$('code').textContent='';return}
  $('who').textContent=r.name
- $('solved').disabled=!r.solved
- for(const m of ['solved','draft'])$(m).classList.toggle('active',mode===m)
- const d=JSON.parse(r[mode]||r.draft)
+ const meta=JSON.parse(r.draft)
+ $('progress').hidden=$('best').hidden=!meta.stats
+ if(meta.stats)overview(meta)
+ const data=meta.stats?detail:r
+ $('solved').disabled=!data?.solved
+ $('best').disabled=!data?.best
+ $('save').disabled=!data
+ if(!data?.[mode])mode='draft'
+ for(const m of ['solved','draft','best'])$(m).classList.toggle('active',mode===m)
+ const d=data?JSON.parse(data[mode]||data.draft):null
  $('stamp').textContent='Последняя передача: '+new Date(r.updated).toLocaleString('ru')
+ if(!d){$('code').textContent='';$('summary').textContent='Нет кода для этой миссии';return}
  $('summary').textContent='Запуски: '+d.runs+'   ·   Успехи: '+d.wins+'   ·   Действия: '+d.actions+(d.steps||d.digs?'   ·   Шаги: '+d.steps+'   ·   Столкновения: '+d.hits+'   ·   Взмахи: '+d.digs:'')+'\n'+d.status
  if($('code').textContent!==d.code)$('code').textContent=d.code
 }
 async function read(){
  const id=active,v=++version
  if(!id)return
- const data=await call('read',{id})
+ const data=await call('read',{id,student:selected,mission:pinned})
  if(v!==version||active!==id)return
- const changed=JSON.stringify(rows)!==JSON.stringify(data.rows)
+ const changed=JSON.stringify(rows)!==JSON.stringify(data.rows)||JSON.stringify(data.detail)!==JSON.stringify(detail)
+ detail=data.detail
  rows=data.rows
  if(!rows.some(r=>r.student===selected)){selected=rows[0]?.student||'';mode='draft'}
  $('note').textContent=rows.length+' уч. · '+(data.closed?'Приём закрыт':'Обновлено '+new Date().toLocaleTimeString('ru'))
@@ -52,13 +86,16 @@ async function read(){
  $('closeRoom').onclick=wrap(async()=>{await call('close',{id,closed:!data.closed});await read()})
  $('error').textContent=''
  if(changed)show()
+ const student=rows.find(r=>r.student===selected)
+ if(student&&data.task==='campaign'&&Date.now()-student.updated>45000)
+ $('stamp').textContent='Нет свежих данных · последняя передача: '+new Date(student.updated).toLocaleString('ru')
 }
 async function choose(id){
- active=id;selected='';rows=[];show()
+ active=id;selected='';rows=[];pinned=null;detail=null;mode='draft';show()
  $('room').hidden=!id
  if(!id)return
  $('lessons').value=id
- $('link').value='https://joer0k.github.io/severograd-2027/#live='+id
+ $('link').value='https://joer0k.github.io/severograd-2027/'+(lessons.find(r=>r.id===id).campaign?'#campaign=':'#live=')+id
  $('expiry').textContent='Доступ до '+new Date(lessons.find(r=>r.id===id).expires).toLocaleString('ru')+'. Закрытие приёма останавливает передачу для всей группы.'
  await read()
 }
@@ -74,6 +111,13 @@ async function list(id){
 $('enter').onclick=wrap(async()=>{token=$('key').value.trim();await list()})
 $('key').onkeydown=e=>{if(e.key==='Enter')$('enter').click()}
 $('logout').onclick=()=>{sessionStorage.removeItem('owner');location.replace('/');location.reload()}
+$('newCampaign').onclick=wrap(async()=>{
+ const title=$('groupName').value.trim()
+ if(!title)throw Error('Укажи название кампании.')
+ $('newCampaign').disabled=true
+ try{const {id}=await call('create',{title,task:'campaign'});await list(id);$('whole').open=false}
+ finally{$('newCampaign').disabled=false}
+})
 $('create').onclick=wrap(async()=>{
  $('create').disabled=true
  try{
@@ -92,10 +136,11 @@ $('remove').onclick=wrap(async()=>{
  if(!confirm('Удалить задание и все его работы с сервера?'))return
  await call('delete',{id:active});await list()
 })
-for(const m of ['solved','draft'])$(m).onclick=()=>{mode=m;show()}
+for(const m of ['solved','draft','best'])$(m).onclick=()=>{mode=m;show()}
 $('save').onclick=()=>{
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('code').textContent],{type:'text/plain'}));a.download='solution.py';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 }
+if(hash==='#campaign')$('whole').open=true
 if(token)wrap(()=>list())()
 let polling=false
 setInterval(async()=>{

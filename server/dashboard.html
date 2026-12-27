@@ -3,11 +3,16 @@
 <style>
 *{box-sizing:border-box}body{margin:3vh auto;padding:0 18px;max-width:1200px;background:#0a1429;color:#dfebfa;font:16px/1.5 system-ui}h1{font-size:23px;color:#ffda84}input,select,button,a{font:inherit;padding:9px 13px;background:#162844;color:#eff8ff;border:1px solid #41648c;max-width:100%}button,a{cursor:pointer;text-decoration:none}button:hover,a:hover{border-color:#86e3cf}input{width:min(100%,520px)}.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:15px 0}.row h1{margin-right:auto}.go,.active{background:#83dfc1;color:#0c1a31;font-weight:bold}small,#note{color:#abd2e3}#error,#remove{color:#ffa799}#createPanel,#readout,#login{background:#142641;padding:18px;border-top:3px solid #406a92}#students button{display:block;width:100%;text-align:left;margin-bottom:6px;overflow-wrap:anywhere}#body{display:grid;grid-template-columns:235px minmax(0,1fr);gap:14px}pre{font:15px/1.6 Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere;min-height:250px;max-height:58vh;overflow:auto;background:#080f22;padding:15px}#summary{white-space:pre-wrap;color:#9bebd4;overflow-wrap:anywhere}#stamp{color:#ffda84}hr{border:1px solid #28436a}#login{max-width:600px;margin:12vh auto}#login button{margin-top:12px}#login input{display:block;margin:8px 0}
 @media(max-width:680px){#body{display:block}#students button{display:inline-block;width:auto}}
+#whole{padding:10px 14px;border:1px solid #3c597c}summary{cursor:pointer;color:#ffde94;font-weight:bold}
+.grid{overflow:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:4px 6px;white-space:nowrap;border-bottom:1px solid #324763}td:nth-child(2),#metric{color:#ffda84}td button{background:transparent;text-align:left;border:0;padding:2px;color:inherit}tr.marked{background:#265577}tbody tr:hover{background:#305071}#totals{color:#98ebd0;margin-top:8px}#metric{margin-top:8px}#who{overflow-wrap:anywhere}
 </style>
 <div class="row"><h1>СЕВЕРОГРАД · Урок</h1><a href="https://joer0k.github.io/severograd-2027/#teacher" target="_blank" rel="noopener">Конструктор ↗</a><button id="logout" hidden>Выйти</button></div>
 <div id="error" role="alert"></div>
 <div id="login"><b>Вход преподавателя</b><label><input id="key" type="password" placeholder="Личный ключ преподавателя" autocomplete="current-password"></label><small>Ключ остаётся в этой вкладке до выхода. Не отправляй его ученикам.</small><br><button class="go" id="enter">Войти</button></div>
 <main hidden id="app">
+<details id="whole"><summary>Вся кампания · 10 миссий</summary>
+<div class="row"><input id="groupName" maxlength="70" value="Операция Новый год 2027"><button class="go" id="newCampaign">Создать ссылку на кампанию</button></div>
+<small>Одна ссылка для группы до 50 учеников. Доступ на 30 дней. Новая ссылка начинает отдельное прохождение.</small></details>
 <div id="createPanel" hidden><b>Новое онлайн-задание</b>
 <div class="row"><input id="title" maxlength="70" placeholder="Название"><button class="go" id="create">Создать ссылку для учеников</button></div>
 <small>Одна ссылка для группы до 50 участников. Доступ к данным закрывается через 30 дней. Срок можно сократить удалением задания.</small></div>
@@ -17,7 +22,12 @@
 <div class="row"><input readonly id="link" aria-label="Ссылка ученика"><button id="copy" class="go">Копировать ссылку</button><button id="closeRoom"></button><button id="remove">Удалить урок</button></div>
 <small id="expiry"></small><hr>
 <div id="body"><div id="students"></div>
-<div id="readout"><b id="who"></b><div class="row"><button id="draft">Текущий код</button><button id="solved">Последнее решение</button><button id="save">Скачать .py</button></div>
+<div id="readout"><b id="who"></b>
+<div id="progress" hidden><div id="totals"></div>
+<div class="row"><button id="follow">Следить за учеником</button><span id="focus"></span></div>
+<div class="grid"><table><thead><tr><th>Миссия</th><th>Звёзды</th><th>Пуски</th><th>Успехи</th><th>Ошибки</th><th>Подсказки</th><th>Время</th></tr></thead><tbody id="missions"></tbody></table></div>
+<small>Выбери миссию для просмотра кода. Время учитывает открытую вкладку уровня, включая паузы.</small>
+<div id="metric"></div></div><div class="row"><button id="draft">Текущий код</button><button id="solved">Последнее решение</button><button id="best" hidden>Лучшее решение</button><button id="save">Скачать .py</button></div>
 <p id="stamp"></p><div id="summary"></div><pre id="code"></pre>
 <small>Обновление каждые 2 секунды, пока вкладка открыта и видна. Время указывает на последнюю отправку. Статистика передаётся браузером ученика. Код не исполняется в кабинете.</small>
 </div></div></section></main>

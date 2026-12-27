@@ -21,6 +21,18 @@ function snapshot(input){
  if(out.wins>out.runs)throw Error()
  return out
 }
+function integer(v,max=100000000){
+ if(!Number.isInteger(v)||v<0||v>max)throw Error()
+ return v
+}
+function overview(c){
+ if(!Array.isArray(c.stats)||c.stats.length!==10)throw Error()
+ return {scene:clean(c.scene,40),last:c.last==null?null:integer(c.last,9),
+ stats:c.stats.map(r=>({
+ runs:integer(r.runs),wins:integer(r.wins),stars:integer(r.stars,3),metric:clean(r.metric||'',120),
+ hints:integer(r.hints),errors:integer(r.errors),seconds:integer(r.seconds)
+ })),awards:integer(c.awards,9)}
+}
 async function handle(req,env,url){
  const db=env.DB,now=Date.now(),path=url.pathname
  if(req.method==='GET'&&(path==='/'||path==='/desk.js')){
@@ -40,12 +52,12 @@ async function handle(req,env,url){
  if(path==='/create'){
  const id=crypto.randomUUID()+crypto.randomUUID()
  const title=clean(d.title,70)
- if(!title.trim()||!/^#task=[\w-]{4,50000}$/.test(clean(d.task,50006)))return json({},400)
+ if(!title.trim()||d.task!=='campaign'&&!/^#task=[\w-]{4,50000}$/.test(clean(d.task,50006)))return json({},400)
  await db.prepare('INSERT INTO lessons(id,title,task,created,expires) VALUES (?,?,?,?,?)').bind(id,title,d.task,now,now+30*86400000).run()
  return json({id})
  }
  if(path==='/list'){
- const rows=await db.prepare('SELECT id,title,created,expires,closed FROM lessons WHERE expires>? ORDER BY created DESC LIMIT 200').bind(now).all()
+ const rows=await db.prepare("SELECT id,title,created,expires,closed,task='campaign' AS campaign FROM lessons WHERE expires>? ORDER BY created DESC LIMIT 200").bind(now).all()
  return json(rows.results)
  }
  if(!/^[a-f0-9-]{72}$/.test(d.id))return json({},400)
@@ -55,19 +67,43 @@ async function handle(req,env,url){
  if(path==='/task')return json({task:row.task})
  if(path==='/sync'){
  if(!valid(d.key))return json({},403)
- const student=await digest(d.key),draft=snapshot(d.data),name=clean(d.name,32).trim()
+ const student=await digest(d.key),name=clean(d.name,32).trim()
+ const campaign=row.task==='campaign'
+ if(campaign!==!!d.campaign)return json({},400)
+ const draft=campaign?overview(d.campaign):snapshot(d.data)
  if(!name)return json({},400)
- const solved=d.solved?JSON.stringify(snapshot(d.solved)):null
- const result=await db.prepare(`INSERT INTO work(lesson,student,name,draft,solved,updated)
+ const solved=!campaign&&d.solved?JSON.stringify(snapshot(d.solved)):null
+ const roster=db.prepare(`INSERT INTO work(lesson,student,name,draft,solved,updated)
  SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM lessons WHERE id=? AND closed=0) AND
  ((SELECT count(*) FROM work WHERE lesson=?)<50 OR EXISTS(SELECT 1 FROM work WHERE lesson=? AND student=?))
  ON CONFLICT(lesson,student) DO UPDATE SET name=excluded.name,draft=excluded.draft,updated=excluded.updated,solved=coalesce(excluded.solved,work.solved)`)
- .bind(d.id,student,name,JSON.stringify(draft),solved,now,d.id,d.id,d.id,student).run()
+ .bind(d.id,student,name,JSON.stringify(draft),solved,now,d.id,d.id,d.id,student)
+ const queries=[roster]
+ if(campaign&&d.mission!=null){
+ const m=integer(d.mission,9),data=snapshot(d.data)
+ const success=d.solved?JSON.stringify(snapshot(d.solved)):null
+ const grade=success?integer(d.grade,3):0
+ queries.push(db.prepare(`INSERT INTO mission_work(lesson,student,mission,draft,solved,best,stars,updated)
+ SELECT ?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM work JOIN lessons ON lessons.id=work.lesson WHERE lesson=? AND student=? AND closed=0)
+ ON CONFLICT(lesson,student,mission) DO UPDATE SET draft=excluded.draft,updated=excluded.updated,
+ solved=coalesce(excluded.solved,mission_work.solved),
+ best=CASE WHEN excluded.stars>=mission_work.stars AND excluded.best IS NOT NULL THEN excluded.best ELSE mission_work.best END,
+ stars=max(mission_work.stars,excluded.stars)`).bind(d.id,student,m,JSON.stringify(data),success,success,grade,now,d.id,student))
+ }
+ const [result]=await db.batch(queries)
  return json({},result.meta.changes?200:409)
  }
  if(path==='/read'){
  const rows=await db.prepare('SELECT student,name,draft,solved,updated FROM work WHERE lesson=? ORDER BY updated DESC').bind(d.id).all()
- return json({rows:rows.results,task:row.task,closed:row.closed})
+ let detail=null
+ if(row.task==='campaign'){
+ const member=rows.results.find(r=>r.student===d.student)||rows.results[0]
+ if(member){
+ const meta=JSON.parse(member.draft)
+ const m=d.mission==null?meta.last:integer(d.mission,9)
+ if(m!=null)detail=await db.prepare('SELECT student,mission,draft,solved,best,updated FROM mission_work WHERE lesson=? AND student=? AND mission=?').bind(d.id,member.student,m).first()
+ }}
+ return json({rows:rows.results,task:row.task,closed:row.closed,detail})
  }
  if(path==='/close')await db.prepare('UPDATE lessons SET closed=? WHERE id=?').bind(d.closed?1:0,d.id).run()
  else if(path==='/delete')await db.prepare('DELETE FROM lessons WHERE id=?').bind(d.id).run()

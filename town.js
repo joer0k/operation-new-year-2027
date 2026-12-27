@@ -1,3 +1,4 @@
+import {gameStorage,campaign} from './campaign'
 import {rating} from './progress'
 const $=id=>document.getElementById(id)
 let g=$('vista').getContext('2d')
@@ -14,13 +15,13 @@ const zones=[
 let progress,selected=0,mode='',lights
 export function openTown(map,done,levels,choose,last,begin){
  progress=done
- lights=JSON.parse(localStorage.nyLights||'[]')
+ lights=JSON.parse(gameStorage.nyLights||'[]')
  mode=map?'map':'menu'
  $('town').hidden=false
  document.body.classList.add('inTown')
  $('town').classList.toggle('map',map)
- history.replaceState(null,'',map?'#map':location.pathname+location.search)
- $('resume').textContent=done.size===levels.length?'Город восстановлен →':done.size||localStorage.nyLast?'Продолжить →':'Начать игру →'
+ if(!campaign)history.replaceState(null,'',map?'#map':location.pathname+location.search)
+ $('resume').textContent=done.size===levels.length?'Город восстановлен →':done.size||gameStorage.nyLast?'Продолжить →':'Начать игру →'
  const show=m=>openTown(m,done,levels,choose,last,begin)
  $('resume').onclick=()=>done.size===levels.length?show(true):begin(done.has(last)?levels.findIndex((_,i)=>!done.has(i)):last)
  $('explore').onclick=()=>show(true)

@@ -1,3 +1,4 @@
+import {gameStorage,campaign,visit,initCampaign,report} from './campaign'
 import {teacher,custom,loadLesson,clearLesson,changeCode,track} from './teacher'
 import {attempt,award,display,extra} from './progress'
 import {locationSound,quiet,actionSound,cue} from './sound'
@@ -14,7 +15,7 @@ import {draw} from './world'
 import engine from './engine.py?raw'
 const $=id=>document.getElementById(id)
 let index=0,l,state,worker,ready=false,busy=false,timer,editor,record,ptr=0,playing=false,due=0
-const done=new Set(JSON.parse(localStorage.nyDone||'[]'))
+const done=new Set(JSON.parse(gameStorage.nyDone||'[]'))
 const mark=StateEffect.define()
 const lines=StateField.define({create:()=>Decoration.none,update:(d,tr)=>{
  if(tr.docChanged)return Decoration.none
@@ -33,7 +34,7 @@ function menu(){
 function reset(){
  quiet()
  playing=false;ptr=0;due=0
- state={grid:l.grid?.map(r=>[...r]),pos:[0,0],steps:0,ms:1,at:0,bulbs:[],idx:0,boxes:[0,0,0,0],city:'A',fuel:l.fuel,fires:[],lights:JSON.parse(localStorage.nyLights||"[]")}
+ state={grid:l.grid?.map(r=>[...r]),pos:[0,0],steps:0,ms:1,at:0,bulbs:[],idx:0,boxes:[0,0,0,0],city:'A',fuel:l.fuel,fires:[],lights:JSON.parse(gameStorage.nyLights||"[]")}
  $('log').textContent='';$('next').hidden=true;highlight(0)
 }
 function boot(){
@@ -45,28 +46,29 @@ function boot(){
  if(data==='ready'){ready=true;$('step').disabled=$('run').disabled=false;if($('status').textContent.startsWith('Загрузка'))status('Python готов · Ctrl / ⌘ + Enter');return}
  if(data.base){pending=data.base;return}
  clearTimeout(timer);busy=false
- if(data.error){track('Ошибка выполнения');status(data.error);boot();return}
+ if(data.error){track('Ошибка выполнения');report('Ошибка выполнения',[],0,true);status(data.error);boot();return}
  record=data;playing=!single;status(single?'Нажми «Шаг» для продолжения':'Выполнение…')
  if(single)advance(performance.now())
  boot()
  }}
 function stop(){
- if(busy||playing&&!record?.counted)track('Остановлено')
+ if((busy||playing)&&!record?.counted){track('Остановлено');report('Остановлено')}
  quiet()
  playing=false;clearTimeout(timer);if(busy)boot()
  status('Остановлено. Код сохранён.')
 }
 function town(map){
  if(editor)stop()
+ visit(null,map?'Карта':'Меню')
  clearLesson()
  $('ending').hidden=done.size!==levels.length
  locationSound("town")
  openTown(map,done,levels,choose,index,i=>{
-  if(!done.size&&!localStorage.nyIntro)introduction(done,()=>{localStorage.nyIntro='1';choose(i)})
+  if(!done.size&&!gameStorage.nyIntro)introduction(done,()=>{gameStorage.nyIntro='1';choose(i)})
   else choose(i)
  })
 }
-$('opening').onclick=()=>introduction(done,()=>{localStorage.nyIntro='1'})
+$('opening').onclick=()=>introduction(done,()=>{gameStorage.nyIntro='1'})
 $('ending').onclick=()=>finale(done,()=>town(true))
 $('talk').onclick=()=>talk(index,l,done)
 $('toMap').onclick=()=>town(true)
@@ -74,17 +76,17 @@ function choose(i,assignment,source){
  closeTown()
  stop()
  if(!assignment){
- clearLesson();index=i;menu()
- localStorage.nyLast=i;history.replaceState(null,'','#'+(i+1))
+ clearLesson();index=i;menu();visit(i,(i+1)+'. '+levels[i].title)
+ gameStorage.nyLast=i;if(!campaign)history.replaceState(null,'','#'+(i+1))
  }
  l=assignment??levels[i];locationSound(l.k);record=null
  $('city').textContent=assignment?'СЕВЕРОГРАД   /   ЗАДАНИЕ ПРЕПОДАВАТЕЛЯ':'СЕВЕРОГРАД   /   МИССИЯ '+(i+1)
- document.querySelector('h2').textContent=l.title
+ document.querySelector('article h2').textContent=l.title
  for(const a of ['task','hint'])$(a).textContent=l[a]
  $('docs').textContent=docs[l.k];$('help').hidden=!l.hint;$('help').open=false
  editor?.destroy()
- editor=new EditorView({parent:$('editor'),doc:source??localStorage['nyCode'+i]??l.code,extensions:[basicSetup,python(),oneDark,lines,keymap.of([indentWithTab]),EditorView.updateListener.of(u=>{
- if(u.docChanged){if(busy||playing)stop();if(assignment)changeCode(u.state.doc.toString());else localStorage['nyCode'+i]=u.state.doc.toString();record=null;$('next').hidden=true;status('Изменения сохранены')}
+ editor=new EditorView({parent:$('editor'),doc:source??gameStorage['nyCode'+i]??l.code,extensions:[basicSetup,python(),oneDark,lines,keymap.of([indentWithTab]),EditorView.updateListener.of(u=>{
+ if(u.docChanged){if(busy||playing)stop();if(assignment)changeCode(u.state.doc.toString());else {gameStorage['nyCode'+i]=u.state.doc.toString();report('Редактирует код')};record=null;$('next').hidden=true;status('Изменения сохранены')}
  })]})
  reset();status(ready?'Python готов':'Загрузка Python…')
 }
@@ -93,11 +95,11 @@ function run(step=false){
  if(!ready||busy)return
 
  reset();record=null;busy=true;single=step;status('Проверяем программу…')
- pending=null;if(custom())track('В процессе',[],true);else attempt(index)
+ pending=null;if(custom())track('В процессе',[],true);else {attempt(index);report('Запуск программы')}
  worker.postMessage({engine,level:l,extra:custom()?[]:extra[index],code:editor.state.doc.toString()})
  timer=setTimeout(()=>{
  if(pending){worker.onmessage({data:{...pending,incomplete:true}});return}
- stop();track('Лимит 6 секунд');status('Лимит 6 секунд. Проверь условие цикла.')
+ stop();track('Лимит 6 секунд');report('Лимит 6 секунд',[],0,true);status('Лимит 6 секунд. Проверь условие цикла.')
  },6000)
 }
 function advance(t){
@@ -110,17 +112,19 @@ function advance(t){
  if(!record.msg)cue('win')
  return status(record.msg||'✓ Задание выполнено!')
  }
- if(record.msg)return status(record.msg)
+ if(record.msg){if(!record.counted)report(record.msg,record.events,0,true);record.counted=true;return status(record.msg)}
  cue("win")
  const first=!done.has(index)
  const result=award(index,record)
+ if(!record.counted)report('Выполнено · '+record.grade+' ★',record.events,record.grade)
+ record.counted=true
  if(l.k==='fire')saveShow(record.events)
- if(l.k==="tree")localStorage.nyLights=JSON.stringify(state.bulbs);done.add(index);localStorage.nyDone=JSON.stringify([...done]);menu()
+ if(l.k==="tree")gameStorage.nyLights=JSON.stringify(state.bulbs);done.add(index);gameStorage.nyDone=JSON.stringify([...done]);menu()
  status('✓ Миссия выполнена! '+result)
  $('next').hidden=false; $('next').textContent=index===levels.length-1||done.size===levels.length?'Увидеть город →':'Дальше →'
  if(first&&done.size===levels.length){
   if(document.body.classList.contains('portrait'))portrait(false)
-  finale(done,()=>town(true),result)
+  visit(null,'Финал');finale(done,()=>town(true),result)
  }else if(first&&!document.body.classList.contains('portrait'))talk(index,l,done,true,result)
  return}
  highlight(e.line)
@@ -166,7 +170,7 @@ $('vertical').onclick=()=>portrait(!document.body.classList.contains('portrait')
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 $('next').onclick=()=>index===levels.length-1||done.size===levels.length?town(true):choose(index+1)
 window.onkeydown=e=>{
- if($('story').open||$('mixer').open)return
+ if($('story').open||$('mixer').open||$('campDialog').open)return
  if(!$('town').hidden){if(e.key==='Escape')town(false);return}
  if(e.key==='Escape'){if(document.body.classList.contains('portrait'))portrait(false);else stop()}
  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();run()}
@@ -183,10 +187,12 @@ function route(){
  if(levels[id])choose(id)
  else {const h=location.hash;town(h==='#map');if(h==='#teacher')cabinet('create')}
 }
-index=levels[localStorage.nyLast]?Number(localStorage.nyLast):0
+index=levels[gameStorage.nyLast]?Number(gameStorage.nyLast):0
 route()
+initCampaign()
 boot();requestAnimationFrame(frame)
 window.addEventListener('hashchange',()=>{
+ if(campaign||location.hash.startsWith('#campaign=')){location.reload();return}
  if($('story').open)$('story').close()
  if(document.body.classList.contains('portrait'))portrait(false)
  route()

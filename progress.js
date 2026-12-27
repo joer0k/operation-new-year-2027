@@ -1,3 +1,4 @@
+import {gameStorage,setAwards} from './campaign'
 import {levels} from './levels'
 const $=id=>document.getElementById(id)
 const road=(prices,fuel)=>({roads:levels[7].roads.map(([u,v],i)=>[u,v,prices[i]]),fuel})
@@ -25,13 +26,13 @@ export const extra=[
  [{times:Array.from({length:60},(_,i)=>i*60+17)},{times:[172799,172800,172801,8640000137]}],
  []
 ]
-const rows=JSON.parse(localStorage.nyStats||'{}')
-const previous=new Set(JSON.parse(localStorage.nyDone||'[]'))
+const rows=JSON.parse(gameStorage.nyStats||'{}')
+const previous=new Set(JSON.parse(gameStorage.nyDone||'[]'))
 for(let i=0;i<levels.length;i++){
  rows[i]??={stars:0,runs:0,wins:0}
  if(previous.has(i))rows[i].stars=Math.max(1,rows[i].stars)
 }
-function save(){localStorage.nyStats=JSON.stringify(rows)}
+function save(){gameStorage.nyStats=JSON.stringify(rows)}
 save()
 const sum=key=>Object.values(rows).reduce((a,r)=>a+(r[key]||0),0)
 const stars=i=>rows[i].stars
@@ -52,6 +53,7 @@ function medals(){
  ['Полярная звезда','Собрать 30 звёзд',sum('stars')===30]]
 }
 export function display(i){
+ setAwards(medals().filter(m=>m[2]).length)
  $('score').textContent='★ '+sum('stars')+'/30 · Профиль'
  $('profile').textContent='★ '+sum('stars')+'/30 · Профиль'
  $('rating').textContent=rating(i)+'  ·  Условия звёзд'

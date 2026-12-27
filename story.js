@@ -1,3 +1,4 @@
+import {gameStorage,hintUsed} from './campaign'
 import {sceneSound,cue} from './sound'
 import {drawFilm} from './town'
 const $=id=>document.getElementById(id)
@@ -33,14 +34,14 @@ export function saveShow(events){
  if(e.delay)time+=e.delay*1000
  if(e.fire)rockets.push([time,...e.fire])
  }
- localStorage.nyShow=JSON.stringify(rockets)
+ gameStorage.nyShow=JSON.stringify(rockets)
 }
 function scene(type,progress,cb){
  sceneSound(type);kind=type;started=performance.now();done=progress;finish=cb;phase=-1
- const list=JSON.parse(localStorage.nyShow||'[]')
+ const list=JSON.parse(gameStorage.nyShow||'[]')
  const rockets=list.length?list:['gold','red','green','blue','gold'].flatMap((color,i)=>[1,-1].map(d=>[i*630,50+d*(15+i*4),50+i*10,color,3+i%3]))
  const scale=Math.min(1,11000/Math.max(1,rockets.at(-1)[0]))
- show={lamps:JSON.parse(localStorage.nyLights||'[]'),rockets:rockets.slice(0,120).map(([m,...rest])=>[m*scale,...rest]),duration:Math.max(4400,rockets.at(-1)[0]*scale+2200)}
+ show={lamps:JSON.parse(gameStorage.nyLights||'[]'),rockets:rockets.slice(0,120).map(([m,...rest])=>[m*scale,...rest]),duration:Math.max(4400,rockets.at(-1)[0]*scale+2200)}
  $('greeting').hidden=true
  $('skip').textContent=type==='final'?'К городу · Esc':type==='intro'?'Пропустить · Esc':'Закрыть · Esc'
  $('stamp').textContent=type==='intro'?'31 ДЕК  /  23:00':type==='final'?'31 ДЕК  /  23:59:57':'СЕВЕРОГРАД'
@@ -63,7 +64,7 @@ export function talk(i,level,progress,won=false,reward=''){
  scene(won?'win':'talk',progress,null)
  $('stamp').textContent='МИССИЯ '+(i+1)+' / 10'
  function brief(){line(calls[i][won?1:0]+(reward?"  "+reward:""),[[won?'Что осталось?':'Дай подсказку',hint],['К терминалу →',end]])}
- function hint(){line(won?'Восстановлено систем: '+progress.size+' из 10. Незавершённые миссии можно выбрать на карте города.':level.hint,[['Назад',brief],['К терминалу →',end]])}
+ function hint(){if(!won)hintUsed();line(won?'Восстановлено систем: '+progress.size+' из 10. Незавершённые миссии можно выбрать на карте города.':level.hint,[['Назад',brief],['К терминалу →',end]])}
  brief()
 }
 export function finale(progress,cb,reward=''){
