@@ -28,8 +28,8 @@ function highlight(n,err=false){
 }
 function status(s){$('status').textContent=s}
 function menu(){
- $('levels').replaceChildren(...levels.map((a,i)=>new Option((done.has(i)?'✓ ':'')+(i+1)+'. '+a.title,i)))
- $('levels').value=index;display(index)
+
+ display(index)
 }
 function reset(){
  quiet()
@@ -121,7 +121,7 @@ function advance(t){
  if(l.k==='fire')saveShow(record.events)
  if(l.k==="tree")gameStorage.nyLights=JSON.stringify(state.bulbs);done.add(index);gameStorage.nyDone=JSON.stringify([...done]);menu()
  status('✓ Миссия выполнена! '+result)
- $('next').hidden=false; $('next').textContent=index===levels.length-1||done.size===levels.length?'Увидеть город →':'Дальше →'
+ $('next').hidden=false;
  if(first&&done.size===levels.length){
   if(document.body.classList.contains('portrait'))portrait(false)
   visit(null,'Финал');finale(done,()=>town(true),result)
@@ -148,12 +148,12 @@ function advance(t){
 let last=0
 function frame(t){
  if($('stats').open||$('desk').open||$('shareBox').open){requestAnimationFrame(frame);return}
- if($('story').open){if(t-last>40){paintStory(t);last=t}}else if(!$('town').hidden){if(t-last>48){renderTown(t);last=t}}else if(t-last>32){
+ if($('story').open){if(t-last>40){paintStory(t);last=t}}else if(!$('town').hidden){if(t-last>30){renderTown(t);last=t}}else if(t-last>32){
  last=t
  for(let j=0;j<20&&playing&&t>=due;j++)advance(t)
  draw(l,state,t)}
  requestAnimationFrame(frame)}
-$('levels').onchange=e=>choose(+e.target.value)
+
 $('run').onclick=()=>run()
 $('stop').onclick=stop
 $('step').onclick=()=>{if(busy)return;if(!record)return run(true);playing=false;if(ptr<=record.events.length){advance(performance.now());if(ptr===record.events.length)advance(performance.now())}}
@@ -168,10 +168,19 @@ function portrait(on){
 }
 $('vertical').onclick=()=>portrait(!document.body.classList.contains('portrait'))
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
-$('next').onclick=()=>index===levels.length-1||done.size===levels.length?town(true):choose(index+1)
+$('next').onclick=()=>town(true)
+function expand(value){
+ $('scene').classList.toggle('expanded',value)
+ $('expand').textContent=value?'×':'⤢'
+ $('expand').title=value?'Свернуть сцену':'Развернуть сцену'
+ $('expand').setAttribute('aria-label',$('expand').title)
+}
+$('expand').onclick=()=>expand(!$('scene').classList.contains('expanded'))
 window.onkeydown=e=>{
  if($('story').open||$('mixer').open||$('campDialog').open)return
- if(!$('town').hidden){if(e.key==='Escape')town(false);return}
+ if(document.querySelector('dialog[open]'))return
+ if(e.key==='Escape'&&$('scene').classList.contains('expanded'))return expand(false)
+ if(!$('town').hidden){if(e.key==='Escape'){if(!$('tray').hidden)$('dismiss').click();else town(false)}return}
  if(e.key==='Escape'){if(document.body.classList.contains('portrait'))portrait(false);else stop()}
  if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();run()}
  if(e.key==='F10'){e.preventDefault();$('step').click()}}

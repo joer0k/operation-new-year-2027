@@ -1,3 +1,4 @@
+import {enterMap,drawMap,dismiss,focusSite} from './atlas'
 import {gameStorage,campaign} from './campaign'
 import {rating} from './progress'
 const $=id=>document.getElementById(id)
@@ -5,14 +6,14 @@ let g=$('vista').getContext('2d')
 const ice='#d7edff',dark='#101d3c',amber='#ffcd75',mint='#55f6c2',red='#fa586b'
 const colors=[amber,red,mint,'#70bfff']
 const zones=[
- ['Главная ёлка',312,174,[0,1],['Зажги огни на центральной площади','Загорелась первая гирлянда','Звезда освещает площадь']],
- ['Сквер',112,202,[2,3,4],['Дорожки занесло снегом','Открыт двор','Расчищен проход в парк','Жители вернулись в сквер']],
- ['Фабрика',124,79,[5,6],['Конвейер остановлен','Сортировка заработала','Подарки готовы к отправке']],
- ['Доставка',511,192,[7],['Доставь подарки в жилой квартал','Подарки доставлены, в окнах горит свет']],
- ['Часовая башня',462,67,[8],['Часы остановились','Башенные часы снова идут']],
- ['Набережная',333,289,[9],['Подготовь праздничный салют','Над рекой сверкает салют']]
+ ['Главная ёлка',[0,1],['Зажги огни на центральной площади','Загорелась первая гирлянда','Звезда освещает площадь']],
+ ['Сквер',[2,3,4],['Дорожки занесло снегом','Открыт двор','Расчищен проход в парк','Жители вернулись в сквер']],
+ ['Фабрика',[5,6],['Конвейер остановлен','Сортировка заработала','Подарки готовы к отправке']],
+ ['Доставка',[7],['Доставь подарки в жилой квартал','Подарки доставлены, в окнах горит свет']],
+ ['Часовая башня',[8],['Часы остановились','Башенные часы снова идут']],
+ ['Набережная',[9],['Подготовь праздничный салют','Над рекой сверкает салют']]
 ]
-let progress,selected=0,mode='',lights
+let progress,mode='',lights
 export function openTown(map,done,levels,choose,last,begin){
  progress=done
  lights=JSON.parse(gameStorage.nyLights||'[]')
@@ -27,10 +28,10 @@ export function openTown(map,done,levels,choose,last,begin){
  $('explore').onclick=()=>show(true)
  $('back').onclick=()=>show(false)
  $('count').textContent=done.size===10?'С Новым 2027 годом!':done.size+' / 10 миссий'
- $('pins').replaceChildren()
+ dismiss();$('pins').replaceChildren()
  function pick(i){
- selected=i
- const [title,,,ids,desc]=zones[i]
+ dismiss();$('tray').hidden=false
+ const [title,ids,desc]=zones[i]
  $('zone').textContent=title
  $('detail').textContent=desc[ids.filter(id=>done.has(id)).length]
  $('missions').replaceChildren(...ids.map(id=>{
@@ -40,25 +41,23 @@ export function openTown(map,done,levels,choose,last,begin){
  b.onclick=()=>choose(id)
  return b
  }))
- Array.from($('pins').children).forEach((el,j)=>{el.classList.toggle('chosen',i===j);el.setAttribute('aria-pressed',String(i===j))})
+ Array.from($('pins').children).forEach((el,j)=>{el.classList.toggle('chosen',i===j);el.setAttribute('aria-expanded',String(i===j))})
  }
- zones.forEach(([title,x,y,ids],i)=>{
+ if(map){
+ zones.forEach(([title,ids],i)=>{
  const b=document.createElement('button'),n=ids.filter(id=>done.has(id)).length
- b.textContent=title+(n===ids.length?' ✓':' '+n+'/'+ids.length)
+ const name=document.createElement('span')
+ name.textContent=title+'  ·  '+n+'/'+ids.length
+ b.append(name)
+ b.setAttribute('aria-label',name.textContent)
+ b.setAttribute('aria-controls','tray')
  b.classList.toggle('passed',n===ids.length)
- b.style.left=x/6.4+'%';b.style.top=y/3.6+'%'
- b.onclick=()=>pick(i)
+ b.onclick=e=>{pick(i);if(!e.detail)$('missions').firstChild.focus()}
+ b.onfocus=()=>{if(b.matches(':focus-visible'))focusSite(i)}
  $('pins').append(b)
  })
- const hit=e=>{
-  const bounds=$('vista').getBoundingClientRect()
-  const x=(e.clientX-bounds.left)*640/bounds.width,y=(e.clientY-bounds.top)*360/bounds.height
-  return [[240,173,390,275],[0,200,200,290],[32,86,190,181],[428,189,630,300],[425,70,491,181],[0,303,640,360]].findIndex(([a,b,c,d])=>x>=a&&x<=c&&y>=b&&y<=d)
+ enterMap()
  }
- $('vista').style.cursor=''
- $('vista').onpointermove=map?e=>{$('vista').style.cursor=hit(e)>=0?'pointer':''}:null
- $('vista').onclick=map?e=>{const i=hit(e);if(i>=0)pick(i)}:null
- pick(zones.findIndex(z=>z[3].includes(last)))
  renderTown(performance.now())
  window.scrollTo(0,0)
 }
@@ -144,52 +143,9 @@ function panorama(t){
  if(progress.has(9)){burst(391,66,t,1);burst(481,60,t,2)}
  for(let i=0;i<90;i++)box(i*5,0,5,360,'rgba(7,16,40,'+Math.min(.94,1.45-i/60)+')')
 }
-function atlas(t){
- sky(t)
- box(0,104,640,222,'#88acd5')
- for(let i=0;i<60;i++)pine(i*11,116+i%8,1+i%3*.38)
- for(let i=0;i<88;i++)box(i*71%640,120+i*67%192,15,2,'#adcce5')
- const roads=[[0,195,640,195],[0,295,640,295],[212,105,212,320],[415,120,415,325],[260,139,416,139]]
- for(let [x,y,a,b] of roads){
- box(x-11,y-11,a-x+23,b-y+23,'#c7e4f7');box(x-8,y-8,a-x+17,b-y+17,'#6382a8')}
- for(let j=0;j<3;j++){
- box(12+j*64,269,64,15,progress.has(j+2)?'#647fa1':ice)
- for(let i=0;i<3;i++)pine(17+j*64+19*i,262-i%2*13,1.35+i*.2)
- if(progress.has(j+2)){
- let x=18+j*64+(t/110+j*12)%50
- box(x,270,5,8,colors[j]);box(x,267,5,4,dark);box(x,277,2,3,dark)}
- }
- for(let i=0;i<6;i++)cabin(436+i%3*57,258+Math.floor(i/3)*36,35,22,progress.has(7),i)
- for(let i=0;i<3;i++)cabin(252+49*i,126,37,23,i<progress.size,i)
- for(let i=0;i<2;i++){
- let x=57+i*40
- box(x,104,16,56,'#703947')
- for(let j=0;j<4;j++)box(x,106+j*12,16,4,ice)
- if(progress.has(5+i))for(let j=0;j<6;j++){
- let q=(t/40+j*12)%70
- box(x+q*.5,100-q,8+q/5,8+q/6,'#d7eaff66')}
- }
- for(let i=0;i<3;i++)cabin(49+43*i,172,43,32,progress.has(5),i+1)
- if(progress.has(6))for(let j=0;j<4;j++){
- let x=50+(t/30+j*31)%126;box(x,166,10,9,red);box(x+4,166,2,9,amber)}
- clock(462,178,t)
- for(let i=0;i<3;i++)cabin(504+i*42,168,34,32,progress.has(7),i+2)
- dot(312,253,38,'#7096be');dot(312,253,32,'#d1e7fa')
- festive(312,264,3.2,t,false)
- for(let j=0;j<10;j++){
- let x=16+j*65
- box(x,174,3,14,dark)
- if(j<progress.size)glow(x,173,amber,6)}
- if(progress.has(7)){
- let x=t/19%670-30
- box(x,186,20,7,red);box(x-2,194,26,2,amber);glow(x+20,187,amber,3)}
- water(t,318)
- for(let x=0;x<640;x+=17)box(x,308,3,11,dark)
- box(0,308,640,2,dark)
- if(progress.has(9))for(let i=0;i<4;i++)burst(185+i*102,62,t,i)
-}
 export function renderTown(t){
- if(mode==='map')atlas(t);else panorama(t)
+ if(mode==='map')return drawMap(t,progress,lights)
+ panorama(t)
  for(let i=0;i<118;i++)box((i*69+Math.sin(i+t/1700)*9)%640,(i*83+t/(26+i%37))%360,i%3?1:2,2,'#ffffffaa')
 }
 

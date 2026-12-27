@@ -24,7 +24,6 @@ h1 em{font-size:7.1cqw;font-style:normal;letter-spacing:.025em}
 #mapNav{position:absolute;top:2%;left:2%;right:2%;display:flex;align-items:center;justify-content:space-between;color:#ffe4a3}
 #mapNav strong{margin:0;text-transform:uppercase;font-size:2cqw;letter-spacing:.16em}
 #pins button{position:absolute;translate:-50% -50%;white-space:nowrap;font-size:clamp(12px,1.5cqw,20px);padding:.35em .68em}
-#pins button:after{content:'';position:absolute;left:47%;bottom:-9px;border:5px solid transparent;border-top-color:inherit;border-bottom:none}
 #tray,#missions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 #tray{background:#10223d;border-top:3px solid #446185;justify-content:space-between;padding:15px 3%}
 #detail{color:#bbd4e5;font-size:.86em}
@@ -38,7 +37,6 @@ h1 em{font-size:7.1cqw;font-style:normal;letter-spacing:.025em}
 #mapNav strong{display:none}#mapNav button,#pins button{font-size:11px;padding:3px}#mapNav{font-size:12px}
 #missions{gap:7px}#missions button{font-size:13px;padding:6px}
 }
-#town #pins .chosen{color:#241b2f;border-color:#fff1ba}
 #intro h1{line-height:1.07}
 #intro button{font-family:system-ui}
 #town #cinema{display:flex;gap:6px}
@@ -119,7 +117,7 @@ h1 em{font-size:7.1cqw;font-style:normal;letter-spacing:.025em}
 #library button,#workInfo button{margin:4px}
 #workNote,#objective,#task,#hint{white-space:pre-wrap;overflow-wrap:anywhere}
 #workNote{font-size:14px;color:#ffdb97}
-.lesson :is(#levels,#score,#goals,#talk),.review #hand,body:not(.review) #addAnswer{display:none}
+.lesson :is(#score,#goals,#talk),.review #hand,body:not(.review) #addAnswer{display:none}
 @media(max-width:740px){.deskGrid{grid-template-columns:1fr}#town #teach{font-size:11px;padding:4px}.school{padding:12px}}
 #builder .deskActions{position:sticky;bottom:-18px;background:#10223d;padding:10px 0;border-top:1px solid #446185}
 #desk .deskHead{position:sticky;top:-18px;z-index:3;background:#10223d;padding:6px 0}
@@ -140,3 +138,60 @@ h1 em{font-size:7.1cqw;font-style:normal;letter-spacing:.025em}
 #campDialog{max-width:570px}
 #campInfo{color:#ffcb87}
 .campaign #teach{display:none}
+
+/* City view */
+.inTown:has(#town.map){display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+.inTown:has(.map) footer,#town:not(.map) :is(#district,#camera),.map #vista,#tray[hidden]{display:none}
+#town.map{flex:1;min-height:0;width:100%;position:relative}
+.map #skyline{height:100%;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;overflow:hidden;background:#101f3a}
+#town.map :is(#teach,#profile,#townSound,#mapNav){position:static;font-size:13px}
+#town.map #mapNav{order:-1;gap:16px;flex:1;white-space:nowrap;justify-content:flex-start}
+#town.map #mapNav strong{font-size:17px}
+#district{position:relative;flex:1 0 100%;height:calc(100% - 92px);overflow:clip;cursor:grab;touch-action:none;user-select:none;background:#07132b;border-block:2px solid #536e9e}
+#district:active{cursor:grabbing}
+#district:before{content:'';position:absolute;inset:-22px;background:center/cover url('/severograd.webp');filter:blur(16px) brightness(.42)}
+#district img{position:absolute;width:900px;height:600px;transform-origin:0 0;pointer-events:none}
+#atlas{position:absolute;height:100%;image-rendering:auto}
+#town #pins button{font-size:14px;cursor:pointer;background:transparent;box-shadow:none;border:0;padding:0;transform:none;outline-offset:3px}
+#town #pins button:after{content:'!';position:absolute;height:23px;top:7%;left:50%;translate:-50% -50%;background:#ffcf61;color:#382744;font:bold 17px/23px monospace;border:2px solid #36233d;box-shadow:0 0 0 2px #fff3bd,0 4px 0 2px #15203988;width:23px;border-radius:50%;animation:bob 2.2s ease-in-out infinite}
+#town #pins .passed:after{content:'✓';background:#6df9ce;animation:none}
+#pins span{visibility:hidden;position:absolute;left:50%;translate:calc(-50% + var(--label)) -50%;top:7%;color:#ffe59c;padding:6px 12px;background:#0c1a34;border:2px solid #ffdc88;box-shadow:0 4px #071632;border-radius:6px}
+#pins .low span,#town #pins .low:after{top:42%}
+#town #pins button:is(:hover,:focus-visible,.chosen){z-index:2}
+#town #pins button:is(:hover,:focus-visible,.chosen) span{visibility:visible}
+#town #pins button:is(:hover,:focus-visible,.chosen):after{display:none}
+@keyframes bob{50%{transform:translateY(-4px)}}
+@media(prefers-reduced-motion:reduce){#town #pins button:after{animation:none}}
+#camera{margin:auto;display:flex;gap:6px;align-items:center;font-size:13px;color:#b5c9e9}
+#camera span{margin-right:12px}
+#camera button{padding:3px 8px;min-width:34px}
+#camera #overview{min-width:68px}
+.map #tray{position:absolute;bottom:12px;left:50%;translate:-50% 0;width:max-content;max-width:96%;max-height:68%;overflow:auto;background:#0c1c37fa;padding:14px 52px 14px 18px;border:2px solid #78b6c8;border-radius:10px;box-shadow:0 8px 32px #07152cb3;font-size:16px}
+#dismiss{position:absolute;right:9px;top:10px;padding:2px 8px}
+@media(max-width:740px){
+ #town.map #skyline{gap:5px;padding:6px}
+ #town.map #mapNav{flex-basis:100%;justify-content:space-between}
+ #town.map #district{height:calc(100% - 118px)}
+ #camera span{display:none}
+ #town.map #tray{width:95%}
+ #missions{display:grid;width:100%}
+}
+/* Mission stage */
+#scene{position:relative;background:#081426}
+body:not(.portrait) #scene{border:2px solid #527aa4;box-shadow:0 6px 22px #03081666;overflow:hidden;border-radius:10px 10px 0 0}
+#expand{position:absolute;right:8px;top:8px;background:#071932ba;border-color:#aacdee99;font:bold 20px/1 system-ui;border-radius:6px}
+.portrait #expand{display:none}
+#scene.expanded{position:fixed;inset:0;z-index:10;display:grid;place-items:center}
+#scene.expanded canvas{width:min(100vw,160dvh);max-height:100dvh;object-fit:contain}
+body:has(.expanded){overflow:hidden}
+@media(min-width:851px){
+ body:not(.portrait) main{grid-template-columns:58fr 42fr;gap:12px;align-items:start}
+ body:not(.portrait) #scene:not(.expanded) canvas{max-height:64vh;object-fit:contain}
+ body:not(.portrait) aside{position:sticky;top:8px;height:calc(100dvh - 74px);min-height:525px;border-radius:9px}
+ body.campaign:not(.portrait) aside{top:52px;height:calc(100dvh - 120px)}
+ #bar{gap:5px}
+ #bar>*{padding:6px;font-size:13px}
+ article{position:relative;padding:10px 14px;border-radius:0 0 9px 9px}
+ article h2{margin:0;font-size:20px}
+ #talk{position:absolute;top:11px;right:12px}
+}
